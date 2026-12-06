@@ -562,6 +562,67 @@ static int RunChaserTests( GLuint tex, FFGLTextureStruct* texPtr, ProcessOpenGLS
 	return failures == 0 ? 0 : 1;
 }
 
+static int RunGenericTests( GLuint tex, GLuint tex2, FFGLTextureStruct* texPtr,
+							FFGLTextureStruct* tex2Ptr, ProcessOpenGLStruct* pgl,
+							FFUInt32 pluginType, const std::filesystem::path& fixtures )
+{
+	(void)tex;
+	(void)tex2;
+	(void)texPtr;
+	(void)tex2Ptr;
+
+	int failures = 0;
+	auto check = [ &failures ]( bool condition, const char* label ) {
+		std::printf( "%-42s %s\n", label, condition ? "PASS" : "FAIL" );
+		if( !condition )
+			++failures;
+	};
+
+	SetEnvironmentVariableW( L"SLICECHASER_XML", ( fixtures / L"chaser-2x2.xml" ).c_str() );
+
+	GLint fboBefore = 0, programBefore = 0, textureBefore = 0, activeBefore = 0, blendBefore = 0;
+	glGetIntegerv( GL_FRAMEBUFFER_BINDING, &fboBefore );
+	glGetIntegerv( GL_CURRENT_PROGRAM, &programBefore );
+	glGetIntegerv( GL_TEXTURE_BINDING_2D, &textureBefore );
+	glGetIntegerv( GL_ACTIVE_TEXTURE, &activeBefore );
+	glGetIntegerv( GL_BLEND, &blendBefore );
+
+	bool rendered = true;
+	for( int i = 0; i < 4; ++i )
+	{
+		glViewport( 0, 0, W, H );
+		glClearColor( 0.0f, 0.0f, 0.0f, 1.0f );
+		glClear( GL_COLOR_BUFFER_BIT );
+		if( Result( Call( FF_PROCESS_OPENGL, Ptr( pgl ), g_instance ) ) != FF_SUCCESS )
+			rendered = false;
+	}
+	check( rendered, "PROCESS_OPENGL succeeds" );
+
+	auto out = ReadBack();
+	long long nonBlack = 0;
+	for( size_t i = 0; i < out.size(); i += 4 )
+	{
+		if( out[ i + 0 ] + out[ i + 1 ] + out[ i + 2 ] + out[ i + 3 ] > 8 )
+			++nonBlack;
+	}
+	check( nonBlack > 0, "output is not empty" );
+
+	GLint fboAfter = 0, programAfter = 0, textureAfter = 0, activeAfter = 0, blendAfter = 0;
+	glGetIntegerv( GL_FRAMEBUFFER_BINDING, &fboAfter );
+	glGetIntegerv( GL_CURRENT_PROGRAM, &programAfter );
+	glGetIntegerv( GL_TEXTURE_BINDING_2D, &textureAfter );
+	glGetIntegerv( GL_ACTIVE_TEXTURE, &activeAfter );
+	glGetIntegerv( GL_BLEND, &blendAfter );
+
+	check( fboBefore == fboAfter && programBefore == programAfter && textureBefore == textureAfter &&
+			   activeBefore == activeAfter && blendBefore == blendAfter,
+		   "GL state restored" );
+
+	(void)pluginType;
+	std::printf( "\nRESULT: %s\n", failures == 0 ? "PASS" : "FAIL" );
+	return failures == 0 ? 0 : 1;
+}
+
 int wmain( int argc, wchar_t** argv )
 {
 	bool infoOnly = false;
@@ -631,6 +692,9 @@ int wmain( int argc, wchar_t** argv )
 
 	PluginInfoStruct* info = (PluginInfoStruct*)Call( FF_GET_INFO ).PointerValue;
 	const bool isChaser = std::strncmp( info->PluginUniqueID, "CHR1", 4 ) == 0;
+	const bool isRgb    = std::strncmp( info->PluginUniqueID, "GLT1", 4 ) == 0;
+
+	SetEnvironmentVariableW( L"SLICECHASER_XML", ( fixtures / L"chaser-2x2.xml" ).c_str() );
 
 	// ---- hidden window + OpenGL context ------------------------------------
 	WNDCLASSW wc     = {};
@@ -713,26 +777,62 @@ int wmain( int argc, wchar_t** argv )
 	}
 	glTexImage2D( GL_TEXTURE_2D, 0, GL_RGBA8, W, H, 0, GL_RGBA, GL_UNSIGNED_BYTE, input.data() );
 
+	// Second input for mixers (destination layer).
+	GLuint tex2 = 0;
+	glGenTextures( 1, &tex2 );
+	glBindTexture( GL_TEXTURE_2D, tex2 );
+	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST );
+	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST );
+	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE );
+	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE );
+
+	std::vector< unsigned char > input2( W * H * 4 );
+	for( int y = 0; y < H; ++y )
+	{
+		for( int x = 0; x < W; ++x )
+		{
+			const size_t o = (size_t)( y * W + x ) * 4;
+			input2[ o + 0 ] = (unsigned char)( 255 - x );
+			input2[ o + 1 ] = (unsigned char)( 255 - y );
+			input2[ o + 2 ] = (unsigned char)( 255 - ( ( x + y ) & 0xFF ) );
+			input2[ o + 3 ] = 255;
+		}
+	}
+	glTexImage2D( GL_TEXTURE_2D, 0, GL_RGBA8, W, H, 0, GL_RGBA, GL_UNSIGNED_BYTE, input2.data() );
+
 	FFGLTextureStruct texStruct = {};
 	texStruct.Width             = W;
 	texStruct.Height            = H;
 	texStruct.HardwareWidth     = W;
 	texStruct.HardwareHeight    = H;
 	texStruct.Handle            = tex;
-	FFGLTextureStruct* texPtr   = &texStruct;
+
+	FFGLTextureStruct texStruct2 = {};
+	texStruct2.Width             = W;
+	texStruct2.Height            = H;
+	texStruct2.HardwareWidth     = W;
+	texStruct2.HardwareHeight    = H;
+	texStruct2.Handle            = tex2;
+
+	FFGLTextureStruct* texPtr  = &texStruct;
+	FFGLTextureStruct* texPtr2 = &texStruct2;
+	FFGLTextureStruct* inputs[ 2 ] = { texPtr, texPtr2 };
 
 	ProcessOpenGLStruct pgl = {};
-	pgl.numInputTextures    = 1;
-	pgl.inputTextures       = &texPtr;
+	pgl.numInputTextures    = info->PluginType == FF_MIXER ? 2 : ( info->PluginType == FF_SOURCE ? 0 : 1 );
+	pgl.inputTextures       = inputs;
 	pgl.HostFBO             = 0;
 
 	int result = 0;
 	if( isChaser )
 		result = RunChaserTests( tex, texPtr, &pgl, fixtures );
-	else
+	else if( isRgb )
 		result = RunRgbTests( tex, texPtr, &pgl );
+	else
+		result = RunGenericTests( tex, tex2, texPtr, texPtr2, &pgl, info->PluginType, fixtures );
 
 	// ---- cleanup -----------------------------------------------------------
+	glDeleteTextures( 1, &tex2 );
 	glDeleteTextures( 1, &tex );
 	Call( FF_DEINSTANTIATE_GL, FFMixed(), g_instance );
 	printf( "DEINSTANTIATE_GL OK\n" );

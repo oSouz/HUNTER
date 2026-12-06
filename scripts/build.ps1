@@ -1,7 +1,8 @@
 # Build dos plugins FFGL (Release x64) e execução dos testes.
 # Uso:  .\scripts\build.ps1                       (RGBSplitGlitch + testes)
 #       .\scripts\build.ps1 -Plugin Chaser        (Chaser + ChaserGen + ChaserStudio + testes)
-#       .\scripts\build.ps1 -All                  (os dois)
+#       .\scripts\build.ps1 -Plugin SliceSuite    (os nove plugins da suíte + testes)
+#       .\scripts\build.ps1 -All                  (tudo)
 #       .\scripts\build.ps1 -Debug                (Debug, sem testes)
 #       .\scripts\build.ps1 -NoTests              (só compila)
 
@@ -41,7 +42,7 @@ function Build-Harness {
 	if ($LASTEXITCODE -ne 0) { throw "Falha no build do harness (exit $LASTEXITCODE)" }
 }
 
-$plugins = if ($All) { @('RGBSplitGlitch', 'Chaser') } else { @($Plugin) }
+$plugins = if ($All) { @('RGBSplitGlitch', 'Chaser', 'SliceSuite') } else { @($Plugin) }
 
 foreach ($name in $plugins) {
 	switch ($name) {
@@ -86,6 +87,38 @@ foreach ($name in $plugins) {
 				Write-Host '==> Testes do plugin (slices + shader)' -ForegroundColor Cyan
 				& (Join-Path $root 'dist\Release\ffgl_harness.exe') --fixtures $fixtures $dll
 				if ($LASTEXITCODE -ne 0) { throw 'Testes do plugin falharam.' }
+			}
+		}
+
+		'SliceSuite' {
+			$sliceProjects = @(
+				'SliceMask',
+				'SliceSampler',
+				'SliceOutliner',
+				'SliceWiper',
+				'SliceBumper',
+				'SliceRandom',
+				'SliceTiler',
+				'SliceDelayer',
+				'SliceLightning'
+			)
+
+			foreach ($project in $sliceProjects) {
+				Build-Project $project
+				$dll = Join-Path $root "dist\$config\$project.dll"
+				if (-not (Test-Path $dll)) { throw "DLL não encontrado em $dll" }
+				Write-Host "OK: $dll" -ForegroundColor Green
+			}
+
+			if (-not ($Debug -or $NoTests)) {
+				$fixtures = Join-Path $root 'tests\chaser-fixtures'
+				Build-Harness
+				Write-Host '==> Testes dos plugins da suíte (slices + shader)' -ForegroundColor Cyan
+				foreach ($project in $sliceProjects) {
+					$dll = Join-Path $root "dist\$config\$project.dll"
+					& (Join-Path $root 'dist\Release\ffgl_harness.exe') --fixtures $fixtures $dll
+					if ($LASTEXITCODE -ne 0) { throw "Testes falharam: $project" }
+				}
 			}
 		}
 

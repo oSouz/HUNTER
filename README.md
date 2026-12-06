@@ -1,11 +1,12 @@
 # Plugins FFGL para Resolume Arena
 
-Dois efeitos FFGL 2.x para **Resolume Arena/Avenue 7** (Windows x64):
+Plugins FFGL 2.x para **Resolume Arena/Avenue 7** (Windows x64):
 
 | Plugin | ID | O que faz |
 |---|---|---|
 | **RGB Split Glitch** | `GLT1` | Separa os canais RGB, adiciona glitch por linha, scanlines e granulado |
 | **Slice Chaser** | `CHR1` | Faz chases usando os slices reais do Advanced Output |
+| **Slice Suite** | `MSK1`…`LTN1` | Máscara, sampler, outliner, wiper, bumper, random, tiler, delayer e lightning |
 
 ```
 API          : FFGL 2.1 (SDK 2.2)
@@ -53,6 +54,30 @@ mesmo código em `src/ChaserCommon/ChaserBuild`.
 - Documentação: [docs/chaser.md](docs/chaser.md)
 - Checklist manual: [tests/checklist-chaser.md](tests/checklist-chaser.md)
 
+## Slice Suite
+
+Nove plugins complementares que usam o mesmo `chaser.xml` e os slices reais do
+Advanced Output:
+
+| Plugin | ID | Tipo | Função |
+|---|---|---|---|
+| Slice Mask | `MSK1` | Mixer | Máscara de composição pelos slices |
+| Slice Sampler | `SMP1` | Efeito | Cor/luminância amostrada por slice |
+| Slice Outliner | `OUT1` | Source | Contornos e preenchimentos animados |
+| Slice Wiper | `WPR1` | Efeito | Transições de wipe entre passos |
+| Slice Bumper | `BMP1` | Efeito | Bump com crossfade, blast e reset |
+| Slice Random | `RND1` | Efeito | Chase aleatório com rastro |
+| Slice Tiler | `TLR1` | Efeito | Mosaico/tiles com máscara de slice |
+| Slice Delayer | `DLY1` | Efeito | Delay de vídeo por frames/segundos/beats |
+| Slice Lightning | `LTN1` | Source | Raios procedurais com forks e glow |
+
+```powershell
+.\scripts\build.ps1 -Plugin SliceSuite   # compila e testa os nove DLLs
+.\scripts\package.ps1 -Plugin SliceSuite # gera o zip da suíte
+```
+
+- Documentação: [docs/slice-suite.md](docs/slice-suite.md)
+
 ## RGB Split Glitch (`GLT1`)
 
 Efeito FFGL 2.x que separa os canais RGB, adiciona deslocamento de blocos por
@@ -65,19 +90,26 @@ Tipo         : Efeito (FF_EFFECT)
 
 ## Instalação
 
-1. Copie `RGBSplitGlitch.dll` para:
+Copie os DLLs desejados para:
 
-   ```
-   %USERPROFILE%\Documents\Resolume Arena\Extra Effects\
-   ```
+```
+%USERPROFILE%\Documents\Resolume Arena\Extra Effects\
+```
 
-   (em versões mais antigas do SDK o caminho é `Documents\Resolume\Extra Effects\`;
-   o script `scripts/install.ps1` cobre os dois.)
+(em versões mais antigas do SDK o caminho é `Documents\Resolume\Extra Effects\`;
+o script `scripts/install.ps1` cobre os dois.)
 
-2. Reinicie o Resolume. O efeito aparece em **Effects → RGB Split Glitch**.
+Ou use o script:
 
-O Resolume só carrega plugins novos/recolocados ao iniciar, então reinicie após
-copiar o DLL.
+```powershell
+.\scripts\install.ps1                    # RGBSplitGlitch
+.\scripts\install.ps1 -Plugin Chaser     # Slice Chaser
+.\scripts\install.ps1 -Plugin SliceSuite # os nove plugins da suíte
+```
+
+Reinicie o Resolume. O RGB Split Glitch aparece em **Effects → RGB Split Glitch**;
+o Slice Chaser em **Effects → Slice Chaser**; e a suíte em **Effects**, **Sources**
+ou **Mixers**, conforme o tipo de cada plugin.
 
 ## Build
 
@@ -91,7 +123,7 @@ Pelo Visual Studio:
 
 ```
 build/RGBSplitGlitch.sln   →   configuração Release | x64   →   Build
-build/Chaser.sln           →   compila Chaser.dll + ChaserGen.exe + ChaserStudio.exe
+build/Chaser.sln           →   Chaser + Studio + ChaserGen + Slice Suite
 ```
 
 Ou por linha de comando (compila, roda o harness de testes e mostra o resultado):
@@ -99,11 +131,14 @@ Ou por linha de comando (compila, roda o harness de testes e mostra o resultado)
 ```powershell
 .\scripts\build.ps1                     # RGBSplitGlitch
 .\scripts\build.ps1 -Plugin Chaser      # Slice Chaser + Studio + ChaserGen
-.\scripts\build.ps1 -All                # os dois
+.\scripts\build.ps1 -Plugin SliceSuite  # os nove plugins complementares
+.\scripts\build.ps1 -All                # tudo
 ```
 
 Saída: `dist\Release\RGBSplitGlitch.dll`, `dist\Release\Chaser.dll`,
-`dist\Release\ChaserGen.exe` e `dist\Release\ChaserStudio.exe`
+`dist\Release\ChaserGen.exe`, `dist\Release\ChaserStudio.exe` e os DLLs
+`SliceMask`, `SliceSampler`, `SliceOutliner`, `SliceWiper`, `SliceBumper`,
+`SliceRandom`, `SliceTiler`, `SliceDelayer` e `SliceLightning`
 (+ `.pdb` para depuração).
 
 ### Depurar dentro do Arena
@@ -132,9 +167,10 @@ Saída: `dist\Release\RGBSplitGlitch.dll`, `dist\Release\Chaser.dll`,
 
 Todos os parâmetros são mapeáveis por MIDI/OSC e entram em presets automaticamente.
 
-> O FFGL 2.2 não expõe *display names*; por isso os rótulos na interface são os
-> identificadores acima (sem espaços). Atualizar o SDK para o branch `master`
-> permite nomes amigáveis, mas exige Resolume 7.4+.
+> O FFGL 2.2 usa o nome do parâmetro como rótulo na interface. O quickstart
+> gera o uniform do shader a partir desse nome; a suíte converte espaços e
+> barras para `_` (ex.: `Fade Speed` → `Fade_Speed`), então os rótulos podem
+> continuar amigáveis sem quebrar o GLSL.
 
 ## Como funciona
 
@@ -157,6 +193,8 @@ Todos os parâmetros são mapeáveis por MIDI/OSC e entram em presets automatica
 ├─ src/RGBSplitGlitch/        efeito RGB Split Glitch
 ├─ src/Chaser/                plugin Slice Chaser
 ├─ src/ChaserCommon/          parser XML, modelo de slices, build e leitura do Advanced Output
+├─ src/SliceCommon/           runtime compartilhado da suíte (XML, máscara, opacidade)
+├─ src/Plugins/               Mask, Sampler, Outliner, Wiper, Bumper, Random, Tiler, Delayer, Lightning
 ├─ tools/ChaserGen/           CLI que gera o chaser.xml
 ├─ tools/ChaserStudio/        app Windows (Direct2D) do gerador
 ├─ build/                     projetos e solution do Visual Studio
@@ -165,8 +203,10 @@ Todos os parâmetros são mapeáveis por MIDI/OSC e entram em presets automatica
 ├─ scripts/build.ps1          build + testes (-Plugin / -All)
 ├─ scripts/install.ps1        copia o DLL para a pasta do Resolume
 ├─ docs/chaser.md             manual do Slice Chaser
+├─ docs/slice-suite.md        manual dos nove plugins complementares
 ├─ tests/checklist.md         checklist manual do RGB Split Glitch
 ├─ tests/checklist-chaser.md  checklist manual do Slice Chaser
+├─ tests/checklist-slice-suite.md checklist manual da suíte
 ├─ ffgl-sdk/                  FFGL SDK 2.2 (vendorizado)
 └─ dist/                      artefatos de build
 ```
@@ -184,6 +224,11 @@ conferindo os pixels:
 | 1c — estado GL | programa, textura, unidade ativa e blend restaurados |
 | 2 — split | R deslocado +10 px, G intacto, B deslocado −10 px |
 | 3 — glitch | linhas realmente se deslocam quando `Glitch` sobe |
+
+Os plugins da **Slice Suite** passam por um teste genérico: instanciação
+(compilação do shader), quatro renders com `chaser-2x2.xml`, saída não vazia e
+restauração do estado GL (FBO, programa, textura, unidade ativa e blend). O
+`Slice Chaser` continua com os testes de pixel P1–P8.
 
 ```powershell
 .\scripts\build.ps1      # já roda o harness ao final

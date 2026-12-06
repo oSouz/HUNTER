@@ -1,6 +1,7 @@
 # Gera um zip em dist\ com o plugin, ferramentas e documentação.
-# Uso:  .\scripts\package.ps1                  (RGBSplitGlitch)
-#       .\scripts\package.ps1 -Plugin Chaser   (Chaser + ChaserGen + ChaserStudio)
+# Uso:  .\scripts\package.ps1                    (RGBSplitGlitch)
+#       .\scripts\package.ps1 -Plugin Chaser     (Chaser + ChaserGen + ChaserStudio)
+#       .\scripts\package.ps1 -Plugin SliceSuite (os nove DLLs da suíte)
 
 param(
 	[string]$Plugin = 'RGBSplitGlitch'
@@ -32,11 +33,34 @@ switch ($Plugin) {
 			'@docs\chaser.md',
 			'@docs\studio.png',
 			'@tests\checklist-chaser.md',
-			'@tests\chaser-fixtures\advancedoutput-2x2.xml'
+			'@tests\chaser-fixtures\advancedoutput-2x2.xml',
+			'@tests\chaser-fixtures\chaser-2x2.xml'
+		)
+	}
+	'SliceSuite' {
+		$version = '0.1.0'
+		$zipName = "SliceSuite-v$version-win64.zip"
+		$payload = @(
+			'@dist\Release\SliceMask.dll',
+			'@dist\Release\SliceSampler.dll',
+			'@dist\Release\SliceOutliner.dll',
+			'@dist\Release\SliceWiper.dll',
+			'@dist\Release\SliceBumper.dll',
+			'@dist\Release\SliceRandom.dll',
+			'@dist\Release\SliceTiler.dll',
+			'@dist\Release\SliceDelayer.dll',
+			'@dist\Release\SliceLightning.dll',
+			'@README.md',
+			'@LICENSE',
+			'@docs\slice-suite.md',
+			'@tests\checklist-slice-suite.md',
+			'@tests\checklist-chaser.md',
+			'@tests\chaser-fixtures\advancedoutput-2x2.xml',
+			'@tests\chaser-fixtures\chaser-2x2.xml'
 		)
 	}
 	default {
-		throw "Plugin desconhecido: $Plugin. Use RGBSplitGlitch ou Chaser."
+		throw "Plugin desconhecido: $Plugin. Use RGBSplitGlitch, Chaser ou SliceSuite."
 	}
 }
 

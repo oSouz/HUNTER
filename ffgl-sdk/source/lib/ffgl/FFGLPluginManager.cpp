@@ -271,14 +271,9 @@ void CFFGLPluginManager::SetParamInfo( unsigned int paramID, const char* pchName
 	memcpy( pInfo.Name, stringValue.c_str(), std::min( sizeof( pInfo.Name ), stringValue.length() ) );
 
 	pInfo.dwType = pType;
-	if( pType == FF_TYPE_STANDARD )
-	{
-		if( fDefaultValue > 1.0 )
-			fDefaultValue = 1.0;
-		if( fDefaultValue < 0.0 )
-			fDefaultValue = 0.0;
-	}
-
+	// Ranged standard parameters (e.g. 1..20) keep their real default; the
+	// host maps the value using SetParamRange, so clamping to 0..1 here would
+	// silently change defaults such as Detail=8 or Max Seconds=2.
 	pInfo.defaultFloatVal = fDefaultValue;
 	params.push_back( pInfo );
 }

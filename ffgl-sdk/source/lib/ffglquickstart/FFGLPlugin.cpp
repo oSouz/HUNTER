@@ -4,10 +4,28 @@
 #include "FFGLParamFFT.h"
 #include "FFGLParamText.h"
 #include "FFGLParamTrigger.h"
+#include <cctype>
 using namespace ffglex;
 
 namespace ffglqs
 {
+namespace
+{
+// Resolume shows the parameter name verbatim, but GLSL needs an identifier.
+// "Fade Speed" becomes "Fade_Speed" in the generated shader.
+std::string UniformName( const std::string& name )
+{
+	std::string result = name;
+	for( char& c : result )
+	{
+		if( !std::isalnum( static_cast< unsigned char >( c ) ) && c != '_' )
+			c = '_';
+	}
+	if( !result.empty() && std::isdigit( static_cast< unsigned char >( result[ 0 ] ) ) )
+		result = "_" + result;
+	return result;
+}
+}//End anonymous namespace
 Plugin::Plugin( bool supportTopLeftTextureOrientation ) :
 	CFFGLPlugin( supportTopLeftTextureOrientation )
 {
@@ -77,21 +95,21 @@ std::string Plugin::CreateFragmentShader( std::string base )
 	{
 		if( IsRGBColor( i ) )
 		{
-			fragmentShaderCode += "uniform vec3 " + params[ i ]->GetName() + ";\n";
+			fragmentShaderCode += "uniform vec3 " + UniformName( params[ i ]->GetName() ) + ";\n";
 			i += 2;
 		}
 		else if( IsHueColor( i ) )
 		{
-			fragmentShaderCode += "uniform vec4 " + params[ i ]->GetName() + ";\n";
+			fragmentShaderCode += "uniform vec4 " + UniformName( params[ i ]->GetName() ) + ";\n";
 			i += 3;
 		}
 		else if( params[ i ]->GetType() == FF_TYPE_BOOLEAN || params[ i ]->GetType() == FF_TYPE_EVENT )
 		{
-			fragmentShaderCode += "uniform bool " + params[ i ]->GetName() + ";\n";
+			fragmentShaderCode += "uniform bool " + UniformName( params[ i ]->GetName() ) + ";\n";
 		}
 		else if( params[ i ]->GetType() != FF_TYPE_BUFFER )
 		{
-			fragmentShaderCode += "uniform float " + params[ i ]->GetName() + ";\n";
+			fragmentShaderCode += "uniform float " + UniformName( params[ i ]->GetName() ) + ";\n";
 		}
 		i += 1;
 	}
@@ -132,7 +150,7 @@ void Plugin::SendParams( FFGLShader& shader )
 	{
 		if( IsRGBColor( i ) )
 		{
-			std::string name = params[ i ]->GetName();
+			std::string name = UniformName( params[ i ]->GetName() );
 			float r          = params[ i ]->GetValue();
 			float g          = params[ i + 1 ]->GetValue();
 			float b          = params[ i + 2 ]->GetValue();
@@ -142,7 +160,7 @@ void Plugin::SendParams( FFGLShader& shader )
 		else if( IsHueColor( i ) )
 		{
 			float rgb[ 3 ];
-			std::string name = params[ i ]->GetName();
+			std::string name = UniformName( params[ i ]->GetName() );
 			float hue        = params[ i ]->GetValue();
 			float saturation = params[ i + 1 ]->GetValue();
 			float brightness = params[ i + 2 ]->GetValue();
@@ -155,11 +173,11 @@ void Plugin::SendParams( FFGLShader& shader )
 		}
 		if( params[ i ]->GetType() == FF_TYPE_BOOLEAN || params[ i ]->GetType() == FF_TYPE_EVENT )
 		{
-			shader.Set( params[ i ]->GetName().c_str(), (bool)params[ i ]->GetValue() );
+			shader.Set( UniformName( params[ i ]->GetName() ).c_str(), (bool)params[ i ]->GetValue() );
 		}
 		else if( params[ i ]->GetType() != FF_TYPE_BUFFER )
 		{
-			shader.Set( params[ i ]->GetName().c_str(), params[ i ]->GetValue() );
+			shader.Set( UniformName( params[ i ]->GetName() ).c_str(), params[ i ]->GetValue() );
 		}
 		i += 1;
 	}
