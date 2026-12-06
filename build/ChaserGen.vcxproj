@@ -13,11 +13,13 @@
   <ItemGroup>
     <ClCompile Include="..\tools\ChaserGen\main.cpp" />
     <ClCompile Include="..\src\ChaserCommon\ArenaXml.cpp" />
+    <ClCompile Include="..\src\ChaserCommon\ChaserBuild.cpp" />
     <ClCompile Include="..\src\ChaserCommon\ChaserXml.cpp" />
     <ClCompile Include="..\src\ChaserCommon\Xml.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\src\ChaserCommon\ArenaXml.h" />
+    <ClInclude Include="..\src\ChaserCommon\ChaserBuild.h" />
     <ClInclude Include="..\src\ChaserCommon\ChaserData.h" />
     <ClInclude Include="..\src\ChaserCommon\ChaserXml.h" />
     <ClInclude Include="..\src\ChaserCommon\Xml.h" />
@@ -70,6 +72,7 @@
       <WarningLevel>Level3</WarningLevel>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
       <AdditionalIncludeDirectories>..\src\ChaserCommon;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <LanguageStandard>stdcpp17</LanguageStandard>
     </ClCompile>
     <Link>
@@ -90,6 +93,7 @@
       <WarningLevel>Level3</WarningLevel>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
       <AdditionalIncludeDirectories>..\src\ChaserCommon;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <LanguageStandard>stdcpp17</LanguageStandard>
     </ClCompile>
     <Link>

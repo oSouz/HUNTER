@@ -1,0 +1,801 @@
+#include "StudioApp.h"
+
+#include <d2d1helper.h>
+#include <dwmapi.h>
+#include <commdlg.h>
+#include <shellapi.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cwchar>
+#include <fstream>
+
+#include "ArenaXml.h"
+#include "ChaserXml.h"
+
+namespace
+{
+constexpr wchar_t kWindowClass[] = L"ChaserStudioWindow";
+constexpr wchar_t kWindowTitle[] = L"Slice Chaser Studio";
+constexpr int kIconId = 101;
+
+int parseInt( const std::string& value, int fallback )
+{
+	try
+	{
+		return std::stoi( value );
+	}
+	catch( ... )
+	{
+		return fallback;
+	}
+}
+}//End anonymous namespace
+
+StudioApp::StudioApp()
+{
+	m_options.mode = "rows";
+}
+
+StudioApp::~StudioApp()
+{
+	SaveConfig();
+}
+
+std::wstring StudioApp::Widen( const std::string& utf8 )
+{
+	if( utf8.empty() )
+		return {};
+
+	const int size = MultiByteToWideChar( CP_UTF8, 0, utf8.c_str(), static_cast< int >( utf8.size() ), nullptr, 0 );
+	std::wstring result( static_cast< size_t >( size ), L'\0' );
+	MultiByteToWideChar( CP_UTF8, 0, utf8.c_str(), static_cast< int >( utf8.size() ), result.data(), size );
+	return result;
+}
+
+std::wstring StudioApp::FormatFloat( float value, int decimals )
+{
+	wchar_t buffer[ 32 ] = {};
+	std::swprintf( buffer, 32, L"%.*f", decimals, value );
+	return buffer;
+}
+
+D2D1_COLOR_F StudioApp::Alpha( D2D1_COLOR_F color, float a )
+{
+	color.a = a;
+	return color;
+}
+
+D2D1_COLOR_F StudioApp::Mix( D2D1_COLOR_F a, D2D1_COLOR_F b, float t )
+{
+	t = std::clamp( t, 0.0f, 1.0f );
+	return D2D1::ColorF( a.r + ( b.r - a.r ) * t,
+						 a.g + ( b.g - a.g ) * t,
+						 a.b + ( b.b - a.b ) * t,
+						 a.a + ( b.a - a.a ) * t );
+}
+
+bool StudioApp::Create( HINSTANCE instance, int showCommand, const std::wstring& initialInput )
+{
+	m_instance = instance;
+
+	WNDCLASSEXW wc = {};
+	wc.cbSize = sizeof( wc );
+	wc.style = CS_HREDRAW | CS_VREDRAW;
+	wc.lpfnWndProc = WndProc;
+	wc.hInstance = instance;
+	wc.hCursor = LoadCursorW( nullptr, IDC_ARROW );
+	wc.hIcon = LoadIconW( instance, MAKEINTRESOURCEW( kIconId ) );
+	if( !wc.hIcon )
+		wc.hIcon = LoadIconW( nullptr, IDI_APPLICATION );
+	wc.hIconSm = wc.hIcon;
+	wc.lpszClassName = kWindowClass;
+	RegisterClassExW( &wc );
+
+	RECT rect = { 0, 0, 1240, 900 };
+	AdjustWindowRectEx( &rect, WS_OVERLAPPEDWINDOW, FALSE, 0 );
+	const int width = rect.right - rect.left;
+	const int height = rect.bottom - rect.top;
+	const int x = ( GetSystemMetrics( SM_CXSCREEN ) - width ) / 2;
+	const int y = ( GetSystemMetrics( SM_CYSCREEN ) - height ) / 2;
+
+	m_hwnd = CreateWindowExW( 0, kWindowClass, kWindowTitle,
+							  WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
+							  x, y, width, height,
+							  nullptr, nullptr, instance, this );
+	if( !m_hwnd )
+		return false;
+
+	// CreateWindowExW can deliver WM_SETTEXT before the message plumbing is
+	// ready, so set the title explicitly once the window exists.
+	SetWindowTextW( m_hwnd, kWindowTitle );
+
+	// Modern dark frame: rounded corners and a dark title bar. These calls
+	// fail harmlessly on Windows 10 builds that do not support them.
+	BOOL dark = TRUE;
+	DwmSetWindowAttribute( m_hwnd, 20 /*DWMWA_USE_IMMERSIVE_DARK_MODE*/, &dark, sizeof( dark ) );
+	int corner = 2; // DWMWCP_ROUND
+	DwmSetWindowAttribute( m_hwnd, 33 /*DWMWA_WINDOW_CORNER_PREFERENCE*/, &corner, sizeof( corner ) );
+
+	// Blend the title bar with the app background and keep the title readable.
+	const COLORREF caption = RGB( 9, 10, 15 );
+	DwmSetWindowAttribute( m_hwnd, 35 /*DWMWA_CAPTION_COLOR*/, &caption, sizeof( caption ) );
+	const COLORREF titleText = RGB( 243, 245, 250 );
+	DwmSetWindowAttribute( m_hwnd, 36 /*DWMWA_TEXT_COLOR*/, &titleText, sizeof( titleText ) );
+	const COLORREF border = RGB( 9, 10, 15 );
+	DwmSetWindowAttribute( m_hwnd, 34 /*DWMWA_BORDER_COLOR*/, &border, sizeof( border ) );
+
+	DragAcceptFiles( m_hwnd, TRUE );
+
+	m_dpi = GetDpiForWindow( m_hwnd );
+	if( m_dpi == 0 )
+		m_dpi = 96;
+	m_scale = static_cast< float >( m_dpi ) / 96.0f;
+
+	CreateDeviceResources();
+	UpdateLayout();
+	LoadConfig();
+
+	if( m_output.empty() )
+		m_output = DocumentsPath() / L"SliceChaser" / L"chaser.xml";
+	if( !m_gridFocused )
+		m_gridText = ( m_options.gridRows > 0 && m_options.gridCols > 0 )
+			? std::to_wstring( m_options.gridRows ) + L"x" + std::to_wstring( m_options.gridCols )
+			: L"";
+
+	ShowWindow( m_hwnd, showCommand );
+	UpdateWindow( m_hwnd );
+
+	if( !initialInput.empty() )
+	{
+		LoadInput( initialInput );
+	}
+	else if( !m_input.empty() && std::filesystem::exists( m_input ) )
+	{
+		LoadInput( m_input, true );
+	}
+	else
+	{
+		const std::filesystem::path detected = chaser::resolveArenaSetup( DocumentsPath() );
+		if( !detected.empty() )
+		{
+			LoadInput( detected, true );
+		}
+		else
+		{
+			Log( L"Bem-vindo ao Slice Chaser Studio", 4 );
+			Log( L"Nenhum Advanced Output encontrado automaticamente.", 3 );
+			Log( L"Clique em Detectar, escolha um arquivo ou arraste um .xml.", 3 );
+			SetStatus( L"Aguardando XML", Status::Info );
+		}
+	}
+
+	SetFocus( m_hwnd );
+	return true;
+}
+
+int StudioApp::Run()
+{
+	MSG message = {};
+	while( GetMessageW( &message, nullptr, 0, 0 ) > 0 )
+	{
+		TranslateMessage( &message );
+		DispatchMessageW( &message );
+	}
+	return static_cast< int >( message.wParam );
+}
+
+bool StudioApp::CreateDeviceResources()
+{
+	if( !m_d2d )
+	{
+		const D2D1_FACTORY_OPTIONS options = {};
+		D2D1CreateFactory( D2D1_FACTORY_TYPE_SINGLE_THREADED, __uuidof( ID2D1Factory ),
+						   &options, reinterpret_cast< void** >( m_d2d.GetAddressOf() ) );
+	}
+
+	if( !m_dwrite )
+	{
+		DWriteCreateFactory( DWRITE_FACTORY_TYPE_SHARED, __uuidof( IDWriteFactory ),
+							 reinterpret_cast< IUnknown** >( m_dwrite.GetAddressOf() ) );
+	}
+
+	if( !m_target && m_d2d && m_hwnd )
+	{
+		RECT rc = {};
+		GetClientRect( m_hwnd, &rc );
+		const float dpi = static_cast< float >( m_dpi );
+
+		const D2D1_RENDER_TARGET_PROPERTIES properties = D2D1::RenderTargetProperties(
+			D2D1_RENDER_TARGET_TYPE_DEFAULT,
+			D2D1::PixelFormat( DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_IGNORE ),
+			dpi, dpi );
+		const D2D1_HWND_RENDER_TARGET_PROPERTIES hwndProperties =
+			D2D1::HwndRenderTargetProperties( m_hwnd, D2D1::SizeU( rc.right, rc.bottom ) );
+		m_d2d->CreateHwndRenderTarget( properties, hwndProperties, &m_target );
+	}
+
+	if( !m_brush && m_target )
+		m_target->CreateSolidColorBrush( D2D1::ColorF( 0xFFFFFF ), &m_brush );
+
+	CreateTextFormats();
+	return m_target && m_brush;
+}
+
+void StudioApp::DiscardDeviceResources()
+{
+	m_target.Reset();
+	m_brush.Reset();
+}
+
+void StudioApp::CreateTextFormats()
+{
+	if( m_fmtBrand )
+		return;
+
+	auto make = [ this ]( float size, DWRITE_FONT_WEIGHT weight, const wchar_t* family,
+						  DWRITE_TEXT_ALIGNMENT align ) {
+		Microsoft::WRL::ComPtr< IDWriteTextFormat > format;
+		HRESULT hr = m_dwrite->CreateTextFormat( family, nullptr, weight, DWRITE_FONT_STYLE_NORMAL,
+												 DWRITE_FONT_STRETCH_NORMAL, size, L"", &format );
+		if( FAILED( hr ) && std::wcscmp( family, L"Segoe UI" ) != 0 )
+		{
+			hr = m_dwrite->CreateTextFormat( L"Segoe UI", nullptr, weight, DWRITE_FONT_STYLE_NORMAL,
+											 DWRITE_FONT_STRETCH_NORMAL, size, L"", &format );
+		}
+		if( SUCCEEDED( hr ) )
+		{
+			format->SetWordWrapping( DWRITE_WORD_WRAPPING_NO_WRAP );
+			format->SetParagraphAlignment( DWRITE_PARAGRAPH_ALIGNMENT_CENTER );
+			format->SetTextAlignment( align );
+		}
+		return format;
+	};
+
+	m_fmtBrand = make( 28.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, L"Segoe UI Variable Display", DWRITE_TEXT_ALIGNMENT_LEADING );
+	m_fmtSub = make( 13.0f, DWRITE_FONT_WEIGHT_NORMAL, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_LEADING );
+	m_fmtCard = make( 11.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_LEADING );
+	m_fmtBody = make( 13.5f, DWRITE_FONT_WEIGHT_NORMAL, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_LEADING );
+	m_fmtSmall = make( 12.0f, DWRITE_FONT_WEIGHT_NORMAL, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_LEADING );
+	m_fmtTiny = make( 11.0f, DWRITE_FONT_WEIGHT_NORMAL, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_LEADING );
+	m_fmtButton = make( 14.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_CENTER );
+	m_fmtButtonSmall = make( 12.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_CENTER );
+	m_fmtChip = make( 12.5f, DWRITE_FONT_WEIGHT_SEMI_BOLD, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_CENTER );
+	m_fmtMono = make( 11.5f, DWRITE_FONT_WEIGHT_NORMAL, L"Consolas", DWRITE_TEXT_ALIGNMENT_LEADING );
+	if( !m_fmtMono )
+		m_fmtMono = make( 11.5f, DWRITE_FONT_WEIGHT_NORMAL, L"Courier New", DWRITE_TEXT_ALIGNMENT_LEADING );
+
+	m_fmtPath = make( 12.0f, DWRITE_FONT_WEIGHT_NORMAL, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_LEADING );
+	if( m_fmtPath )
+	{
+		DWRITE_TRIMMING trimming = { DWRITE_TRIMMING_GRANULARITY_CHARACTER, 0, 0 };
+		Microsoft::WRL::ComPtr< IDWriteInlineObject > ellipsis;
+		m_dwrite->CreateEllipsisTrimmingSign( m_fmtPath.Get(), &ellipsis );
+		m_fmtPath->SetTrimming( &trimming, ellipsis.Get() );
+	}
+}
+
+void StudioApp::UpdateLayout()
+{
+	RECT rc = {};
+	GetClientRect( m_hwnd, &rc );
+	m_width = static_cast< float >( rc.right ) / m_scale;
+	m_height = static_cast< float >( rc.bottom ) / m_scale;
+	if( m_width < 200.0f || m_height < 200.0f )
+		return;
+
+	const float margin = 28.0f;
+	const float leftWidth = std::clamp( m_width * 0.555f, 520.0f, 690.0f );
+	const float rightX = margin + leftWidth + 20.0f;
+	const float rightRight = m_width - margin;
+
+	m_originCard = { margin, 96.0f, margin + leftWidth, 276.0f };
+	m_sequenceCard = { margin, 292.0f, margin + leftWidth, 560.0f };
+	m_outputCard = { margin, 576.0f, margin + leftWidth, 676.0f };
+	m_generateButton = { margin, 692.0f, margin + leftWidth, 748.0f };
+	m_previewCard = { rightX, 96.0f, rightRight, 516.0f };
+	m_logCard = { rightX, 532.0f, rightRight, m_height - 28.0f };
+	m_tipCard = ( m_height >= 850.0f )
+		? RectF{ margin, 764.0f, margin + leftWidth, m_height - 28.0f }
+		: RectF{};
+
+	const float innerLeft = m_originCard.l + 20.0f;
+	const float innerRight = m_originCard.r - 20.0f;
+	m_pathBox = { innerLeft, m_originCard.t + 42.0f, innerRight, m_originCard.t + 86.0f };
+	m_detectButton = { innerLeft, m_originCard.t + 96.0f, innerLeft + 116.0f, m_originCard.t + 132.0f };
+	m_browseButton = { m_detectButton.r + 8.0f, m_detectButton.t, m_detectButton.r + 172.0f, m_detectButton.b };
+
+	const float sequenceLeft = m_sequenceCard.l + 20.0f;
+	const float sequenceRight = m_sequenceCard.r - 20.0f;
+	const float sequenceWidth = sequenceRight - sequenceLeft;
+	const float gap = 8.0f;
+	const float chipWidth = ( sequenceWidth - gap * 3.0f ) / 4.0f;
+	const float chipHeight = 36.0f;
+	const char* ids[ 8 ] = { "rows", "cols", "diag", "mirror", "shuffle", "fill", "manual", "all" };
+	const wchar_t* labels[ 8 ] = { L"Rows", L"Cols", L"Diag", L"Mirror", L"Shuffle", L"Fill", L"Manual", L"Todas" };
+
+	m_chips.clear();
+	for( int i = 0; i < 8; ++i )
+	{
+		const int row = i / 4;
+		const int column = i % 4;
+		Chip chip;
+		chip.id = ids[ i ];
+		chip.label = labels[ i ];
+		chip.rect = { sequenceLeft + column * ( chipWidth + gap ),
+					  m_sequenceCard.t + 44.0f + row * 44.0f,
+					  sequenceLeft + column * ( chipWidth + gap ) + chipWidth,
+					  m_sequenceCard.t + 44.0f + row * 44.0f + chipHeight };
+		m_chips.push_back( chip );
+	}
+
+	m_gridBox = { sequenceLeft, m_sequenceCard.t + 164.0f, sequenceLeft + 150.0f, m_sequenceCard.t + 200.0f };
+	m_manualButton = { sequenceLeft + 158.0f, m_gridBox.t, sequenceLeft + 308.0f, m_gridBox.b };
+	m_flipRow = { sequenceLeft, m_sequenceCard.t + 216.0f, sequenceRight, m_sequenceCard.t + 246.0f };
+	m_flipSwitch = { m_flipRow.r - 44.0f, m_flipRow.t + 11.0f, m_flipRow.r, m_flipRow.t + 33.0f };
+
+	m_openFolderButton = { m_outputCard.r - 20.0f - 96.0f, m_outputCard.t + 40.0f,
+						   m_outputCard.r - 20.0f, m_outputCard.t + 76.0f };
+	m_changeOutputButton = { m_openFolderButton.l - 8.0f - 76.0f, m_outputCard.t + 40.0f,
+							 m_openFolderButton.l - 8.0f, m_outputCard.t + 76.0f };
+	m_outputPathBox = { m_outputCard.l + 20.0f, m_outputCard.t + 40.0f,
+						m_changeOutputButton.l - 10.0f, m_outputCard.t + 76.0f };
+
+	m_previewArea = { m_previewCard.l + 20.0f, m_previewCard.t + 80.0f,
+					  m_previewCard.r - 20.0f, m_previewCard.t + 330.0f };
+	m_slider = { m_previewCard.l + 20.0f, m_previewCard.t + 356.0f,
+				 m_previewCard.r - 20.0f, m_previewCard.t + 372.0f };
+	m_logArea = { m_logCard.l + 20.0f, m_logCard.t + 44.0f,
+				  m_logCard.r - 20.0f, m_logCard.b - 16.0f };
+
+	RecomputeTabs();
+}
+
+void StudioApp::RecomputeTabs()
+{
+	m_tabRects.clear();
+	if( m_previewCard.w() <= 0.0f || !m_fmtTiny )
+		return;
+
+	float x = m_previewCard.l + 20.0f;
+	const float y = m_previewCard.t + 42.0f;
+	for( const auto& sequence : m_build.data.sequences )
+	{
+		const std::wstring name = Widen( sequence.name );
+		const float width = TextWidth( name, m_fmtTiny.Get() ) + 24.0f;
+		if( x + width > m_previewCard.r - 20.0f )
+			break;
+		m_tabRects.push_back( { x, y, x + width, y + 26.0f } );
+		x += width + 6.0f;
+	}
+}
+
+std::filesystem::path StudioApp::DocumentsPath() const
+{
+	wchar_t buffer[ 32768 ] = {};
+	const DWORD length = GetEnvironmentVariableW( L"USERPROFILE", buffer, 32768 );
+	if( length > 0 )
+		return std::filesystem::path( buffer ) / L"Documents";
+	return std::filesystem::current_path();
+}
+
+std::filesystem::path StudioApp::ConfigPath() const
+{
+	wchar_t buffer[ 32768 ] = {};
+	const DWORD length = GetEnvironmentVariableW( L"APPDATA", buffer, 32768 );
+	if( length == 0 )
+		return {};
+	return std::filesystem::path( buffer ) / L"SliceChaser" / L"studio.ini";
+}
+
+void StudioApp::LoadConfig()
+{
+	const std::filesystem::path path = ConfigPath();
+	if( path.empty() )
+		return;
+
+	std::ifstream file( path );
+	if( !file )
+		return;
+
+	std::string line;
+	bool firstLine = true;
+	while( std::getline( file, line ) )
+	{
+		if( firstLine )
+		{
+			firstLine = false;
+			if( line.size() >= 3 && static_cast< unsigned char >( line[ 0 ] ) == 0xEF &&
+				static_cast< unsigned char >( line[ 1 ] ) == 0xBB &&
+				static_cast< unsigned char >( line[ 2 ] ) == 0xBF )
+			{
+				line.erase( 0, 3 );
+			}
+		}
+
+		const size_t separator = line.find( '=' );
+		if( separator == std::string::npos )
+			continue;
+		const std::string key = line.substr( 0, separator );
+		const std::string value = line.substr( separator + 1 );
+
+		if( key == "input" )
+			m_input = std::filesystem::u8path( value );
+		else if( key == "output" )
+			m_output = std::filesystem::u8path( value );
+		else if( key == "manual" )
+			m_manual = std::filesystem::u8path( value );
+		else if( key == "mode" )
+			m_options.mode = value;
+		else if( key == "all" )
+			m_options.allModes = value == "1";
+		else if( key == "flip" )
+			m_options.flipY = value == "1";
+		else if( key == "gridRows" )
+			m_options.gridRows = parseInt( value, 0 );
+		else if( key == "gridCols" )
+			m_options.gridCols = parseInt( value, 0 );
+	}
+	m_options.manual = m_manual;
+}
+
+void StudioApp::SaveConfig()
+{
+	const std::filesystem::path path = ConfigPath();
+	if( path.empty() )
+		return;
+
+	std::error_code ec;
+	std::filesystem::create_directories( path.parent_path(), ec );
+
+	std::ofstream file( path, std::ios::trunc );
+	if( !file )
+		return;
+
+	file << "input=" << m_input.u8string() << "\n";
+	file << "output=" << m_output.u8string() << "\n";
+	file << "manual=" << m_manual.u8string() << "\n";
+	file << "mode=" << m_options.mode << "\n";
+	file << "all=" << ( m_options.allModes ? "1" : "0" ) << "\n";
+	file << "flip=" << ( m_options.flipY ? "1" : "0" ) << "\n";
+	file << "gridRows=" << m_options.gridRows << "\n";
+	file << "gridCols=" << m_options.gridCols << "\n";
+}
+
+void StudioApp::Log( const std::wstring& text, int kind )
+{
+	LogLine line;
+	line.text = text;
+	line.kind = kind;
+	m_log.push_back( std::move( line ) );
+	if( m_log.size() > 200 )
+		m_log.erase( m_log.begin() );
+	m_logScroll = 0;
+}
+
+void StudioApp::SetStatus( const std::wstring& text, Status status )
+{
+	m_statusText = text;
+	m_status = status;
+}
+
+void StudioApp::AutoDetect()
+{
+	const std::filesystem::path detected = chaser::resolveArenaSetup( DocumentsPath() );
+	if( detected.empty() )
+	{
+		Log( L"Advanced Output não encontrado em Documents\\Resolume Arena.", 2 );
+		Log( L"Use Escolher arquivo ou arraste um .xml para a janela.", 3 );
+		SetStatus( L"Não encontrado", Status::Error );
+		InvalidateRect( m_hwnd, nullptr, FALSE );
+		return;
+	}
+	LoadInput( detected );
+}
+
+void StudioApp::BrowseInput()
+{
+	wchar_t buffer[ 32768 ] = {};
+	OPENFILENAMEW dialog = {};
+	dialog.lStructSize = sizeof( dialog );
+	dialog.hwndOwner = m_hwnd;
+	dialog.lpstrFile = buffer;
+	dialog.nMaxFile = 32768;
+	dialog.lpstrTitle = L"Escolher Advanced Output ou preset";
+	dialog.lpstrFilter = L"Advanced Output (*.xml)\0*.xml\0Todos os arquivos (*.*)\0*.*\0\0";
+	dialog.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+
+	std::wstring initial = m_input.parent_path().wstring();
+	if( !initial.empty() )
+		dialog.lpstrInitialDir = initial.c_str();
+
+	if( GetOpenFileNameW( &dialog ) )
+		LoadInput( buffer );
+}
+
+void StudioApp::BrowseManual()
+{
+	wchar_t buffer[ 32768 ] = {};
+	OPENFILENAMEW dialog = {};
+	dialog.lStructSize = sizeof( dialog );
+	dialog.hwndOwner = m_hwnd;
+	dialog.lpstrFile = buffer;
+	dialog.nMaxFile = 32768;
+	dialog.lpstrTitle = L"Escolher arquivo de passos manuais";
+	dialog.lpstrFilter = L"Texto (*.txt)\0*.txt\0Todos os arquivos (*.*)\0*.*\0\0";
+	dialog.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+
+	if( GetOpenFileNameW( &dialog ) )
+	{
+		m_manual = buffer;
+		m_options.manual = m_manual;
+		ApplyOptions();
+		Log( L"Arquivo manual: " + m_manual.wstring(), 3 );
+	}
+}
+
+void StudioApp::BrowseOutput()
+{
+	wchar_t buffer[ 32768 ] = {};
+	if( !m_output.empty() )
+	{
+		const std::wstring filename = m_output.filename().wstring();
+		wcsncpy_s( buffer, filename.c_str(), _TRUNCATE );
+	}
+
+	OPENFILENAMEW dialog = {};
+	dialog.lStructSize = sizeof( dialog );
+	dialog.hwndOwner = m_hwnd;
+	dialog.lpstrFile = buffer;
+	dialog.nMaxFile = 32768;
+	dialog.lpstrTitle = L"Salvar chaser.xml";
+	dialog.lpstrFilter = L"Chaser XML (*.xml)\0*.xml\0Todos os arquivos (*.*)\0*.*\0\0";
+	dialog.lpstrDefExt = L"xml";
+	dialog.Flags = OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+
+	std::wstring initial = m_output.parent_path().wstring();
+	if( !initial.empty() )
+		dialog.lpstrInitialDir = initial.c_str();
+
+	if( GetSaveFileNameW( &dialog ) )
+	{
+		std::error_code error;
+		const std::filesystem::path absolute = std::filesystem::absolute( buffer, error );
+		m_output = error ? std::filesystem::path( buffer ) : absolute;
+		SaveConfig();
+		InvalidateRect( m_hwnd, nullptr, FALSE );
+	}
+}
+
+void StudioApp::LoadInput( const std::filesystem::path& path, bool quiet )
+{
+	chaser::Data data;
+	std::string error;
+	if( !chaser::loadArenaXml( path, data, error ) )
+	{
+		SetStatus( L"Falha ao ler", Status::Error );
+		Log( L"Não foi possível ler: " + Widen( error ), 2 );
+		Log( path.wstring(), 3 );
+		if( quiet )
+			Log( L"Clique em Detectar ou escolha outro arquivo.", 3 );
+		InvalidateRect( m_hwnd, nullptr, FALSE );
+		return;
+	}
+
+	m_arena = std::move( data );
+	m_hasArena = true;
+	std::error_code absoluteError;
+	const std::filesystem::path absolute = std::filesystem::absolute( path, absoluteError );
+	m_input = absoluteError ? path : absolute;
+	m_options.manual = m_manual;
+	m_previewSeq = 0;
+	m_step = 0.0f;
+	Rebuild();
+
+	Log( L"Advanced Output carregado", 1 );
+	Log( std::to_wstring( m_arena.slices.size() ) + L" slices  ·  " +
+		 std::to_wstring( m_arena.width ) + L" × " + std::to_wstring( m_arena.height ), 3 );
+	if( m_build.data.sequences.size() == 1 )
+	{
+		Log( Widen( m_build.data.sequences[ 0 ].name ) + L": " +
+			 std::to_wstring( m_build.data.sequences[ 0 ].steps.size() ) + L" passos", 3 );
+	}
+	else
+	{
+		Log( std::to_wstring( m_build.data.sequences.size() ) + L" sequências geradas", 3 );
+	}
+	for( const auto& warning : m_build.warnings )
+		Log( Widen( warning ), 4 );
+
+	SetStatus( L"Carregado", Status::Ok );
+	SaveConfig();
+	InvalidateRect( m_hwnd, nullptr, FALSE );
+}
+
+void StudioApp::Rebuild()
+{
+	if( !m_hasArena )
+	{
+		m_build = chaser::BuildResult();
+		return;
+	}
+
+	m_build = chaser::buildChaser( m_arena, m_options );
+	if( m_previewSeq >= static_cast< int >( m_build.data.sequences.size() ) )
+		m_previewSeq = 0;
+	RecomputeTabs();
+}
+
+void StudioApp::ApplyOptions()
+{
+	m_options.manual = m_manual;
+	Rebuild();
+
+	if( !m_gridFocused )
+	{
+		m_gridText = ( m_options.gridRows > 0 && m_options.gridCols > 0 )
+			? std::to_wstring( m_options.gridRows ) + L"x" + std::to_wstring( m_options.gridCols )
+			: L"";
+	}
+
+	if( m_hasArena && !m_build.data.sequences.empty() )
+	{
+		const auto& sequence = m_build.data.sequences[ static_cast< size_t >( m_previewSeq ) ];
+		SetStatus( Widen( sequence.name ) + L" · " +
+				   std::to_wstring( sequence.steps.size() ) + L" passos", Status::Info );
+	}
+	SaveConfig();
+	InvalidateRect( m_hwnd, nullptr, FALSE );
+}
+
+void StudioApp::ApplyGrid()
+{
+	if( m_gridText.empty() )
+	{
+		m_gridValid = true;
+		m_options.gridRows = 0;
+		m_options.gridCols = 0;
+		Rebuild();
+		InvalidateRect( m_hwnd, nullptr, FALSE );
+		return;
+	}
+
+	const size_t separator = m_gridText.find( L'x' );
+	if( separator == std::wstring::npos )
+	{
+		m_gridValid = false;
+		InvalidateRect( m_hwnd, nullptr, FALSE );
+		return;
+	}
+
+	try
+	{
+		const int rows = std::stoi( m_gridText.substr( 0, separator ) );
+		const int columns = std::stoi( m_gridText.substr( separator + 1 ) );
+		m_gridValid = rows > 0 && columns > 0 && rows <= 64 && columns <= 64;
+		if( m_gridValid )
+		{
+			m_options.gridRows = rows;
+			m_options.gridCols = columns;
+			Rebuild();
+		}
+	}
+	catch( ... )
+	{
+		m_gridValid = false;
+	}
+	InvalidateRect( m_hwnd, nullptr, FALSE );
+}
+
+void StudioApp::Generate()
+{
+	if( !m_hasArena )
+	{
+		SetStatus( L"Carregue um XML", Status::Error );
+		Log( L"Carregue um Advanced Output antes de gerar.", 2 );
+		InvalidateRect( m_hwnd, nullptr, FALSE );
+		return;
+	}
+
+	if( m_output.empty() )
+		m_output = DocumentsPath() / L"SliceChaser" / L"chaser.xml";
+
+	Rebuild();
+
+	std::error_code ec;
+	if( !m_output.parent_path().empty() )
+		std::filesystem::create_directories( m_output.parent_path(), ec );
+
+	std::string error;
+	if( !chaser::saveChaserXml( m_output, m_build.data, error ) )
+	{
+		SetStatus( L"Erro ao gravar", Status::Error );
+		Log( L"Falha ao gravar o chaser.xml", 2 );
+		Log( Widen( error ), 3 );
+		InvalidateRect( m_hwnd, nullptr, FALSE );
+		return;
+	}
+
+	Log( L"chaser.xml gerado", 1 );
+	Log( m_output.wstring(), 3 );
+	Log( std::to_wstring( m_build.data.slices.size() ) + L" slices  ·  " +
+		 std::to_wstring( m_build.data.sequences.size() ) + L" sequências", 3 );
+	for( const auto& warning : m_build.warnings )
+		Log( Widen( warning ), 4 );
+
+	SetStatus( L"Gerado", Status::Ok );
+	SaveConfig();
+	InvalidateRect( m_hwnd, nullptr, FALSE );
+}
+
+void StudioApp::OpenOutputFolder()
+{
+	std::filesystem::path path = m_output;
+	if( path.empty() )
+		path = DocumentsPath() / L"SliceChaser" / L"chaser.xml";
+
+	std::wstring arguments;
+	if( std::filesystem::exists( path ) )
+	{
+		arguments = L"/select,\"" + path.wstring() + L"\"";
+	}
+	else
+	{
+		std::filesystem::path folder = path.parent_path();
+		if( folder.empty() )
+			folder = DocumentsPath();
+		arguments = L"\"" + folder.wstring() + L"\"";
+	}
+	ShellExecuteW( m_hwnd, L"open", L"explorer.exe", arguments.c_str(), nullptr, SW_SHOWNORMAL );
+}
+
+const chaser::Sequence* StudioApp::CurrentSequence() const
+{
+	if( m_build.data.sequences.empty() )
+		return nullptr;
+	const int index = std::clamp( m_previewSeq, 0, static_cast< int >( m_build.data.sequences.size() ) - 1 );
+	return &m_build.data.sequences[ static_cast< size_t >( index ) ];
+}
+
+int StudioApp::CurrentStepCount() const
+{
+	const chaser::Sequence* sequence = CurrentSequence();
+	return sequence ? static_cast< int >( sequence->steps.size() ) : 0;
+}
+
+int StudioApp::CurrentStepIndex() const
+{
+	const int count = CurrentStepCount();
+	if( count <= 0 )
+		return 0;
+	// Match the two-decimal Step readout, so a slider at "0.50" does not
+	// visually sit on the previous step because of a sub-pixel difference.
+	const float shown = std::round( m_step * 100.0f ) / 100.0f;
+	return std::clamp( static_cast< int >( std::floor( shown * count ) ), 0, count - 1 );
+}
+
+void StudioApp::SetStepFromX( float x )
+{
+	const float width = std::max( 1.0f, m_slider.w() );
+	m_step = std::clamp( ( x - m_slider.l ) / width, 0.0f, 0.9999f );
+	InvalidateRect( m_hwnd, nullptr, FALSE );
+}
+
+void StudioApp::Paint()
+{
+	PAINTSTRUCT paint = {};
+	BeginPaint( m_hwnd, &paint );
+
+	if( CreateDeviceResources() )
+	{
+		m_target->BeginDraw();
+		Draw();
+		const HRESULT result = m_target->EndDraw();
+		if( result == D2DERR_RECREATE_TARGET )
+			DiscardDeviceResources();
+	}
+
+	EndPaint( m_hwnd, &paint );
+}
+

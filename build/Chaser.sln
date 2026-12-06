@@ -6,6 +6,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Chaser", "Chaser.vcxproj", 
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ChaserGen", "ChaserGen.vcxproj", "{C8F5B2DA-4E3A-4B9C-8F7D-2A6E8C3B9D51}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ChaserStudio", "ChaserStudio.vcxproj", "{D9A6C3EB-5F4B-4CAD-9A8E-3B7F9D4C0E62}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -20,6 +22,10 @@ Global
 		{C8F5B2DA-4E3A-4B9C-8F7D-2A6E8C3B9D51}.Debug|x64.Build.0 = Debug|x64
 		{C8F5B2DA-4E3A-4B9C-8F7D-2A6E8C3B9D51}.Release|x64.ActiveCfg = Release|x64
 		{C8F5B2DA-4E3A-4B9C-8F7D-2A6E8C3B9D51}.Release|x64.Build.0 = Release|x64
+		{D9A6C3EB-5F4B-4CAD-9A8E-3B7F9D4C0E62}.Debug|x64.ActiveCfg = Debug|x64
+		{D9A6C3EB-5F4B-4CAD-9A8E-3B7F9D4C0E62}.Debug|x64.Build.0 = Debug|x64
+		{D9A6C3EB-5F4B-4CAD-9A8E-3B7F9D4C0E62}.Release|x64.ActiveCfg = Release|x64
+		{D9A6C3EB-5F4B-4CAD-9A8E-3B7F9D4C0E62}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -60,6 +60,34 @@ Para apontar um arquivo específico:
   --mode  rows
 ```
 
+### Slice Chaser Studio (interface gráfica)
+
+`ChaserStudio.exe` faz o mesmo trabalho com uma interface visual (Win32 +
+Direct2D, sem dependências externas):
+
+![Slice Chaser Studio](studio.png)
+
+```powershell
+.\dist\Release\ChaserStudio.exe
+.\dist\Release\ChaserStudio.exe --input "C:\...\AdvancedOutput.xml"
+```
+
+- **Origem** — detecta o preset ativo, abre o seletor de arquivo ou aceita
+  arrastar um `.xml` para a janela (`Ctrl+O`).
+- **Sequências** — chips para `Rows`, `Cols`, `Diag`, `Mirror`, `Shuffle`,
+  `Fill`, `Manual` e `Todas` (as 6 automáticas no mesmo XML).
+- **Grade** — `auto`, um número (`4` vira 4×4) ou `3x2`.
+- **Inverter Y** — para setups escritos com origem embaixo.
+- **Saída** — mostra e permite alterar o caminho e abrir a pasta.
+- **Prévia** — desenha os polígonos reais dos slices, destaca os ativos no passo
+  atual e permite arrastar o controle de `Step` para conferir a sequência.
+- **Resultado** — log com contagem de slices/resolução/passos e status da última
+  geração.
+
+As preferências ficam em `%APPDATA%\SliceChaser\studio.ini` (caminho de saída,
+modo, grade e flip). O CLI e o Studio compartilham a mesma implementação em
+`src/ChaserCommon/ChaserBuild.cpp`, então o XML gerado é idêntico.
+
 ### Modos
 
 | Modo | Passos |
@@ -192,8 +220,8 @@ $env:SLICECHASER_XML = "C:\temp\chaser.xml"
 .\scripts\build.ps1 -Plugin Chaser
 ```
 
-Isso compila `Chaser.dll`, `ChaserGen.exe`, roda os testes do gerador e o
-harness OpenGL com os fixtures de `tests/chaser-fixtures`.
+Isso compila `Chaser.dll`, `ChaserGen.exe` e `ChaserStudio.exe`, roda os testes
+do gerador e o harness OpenGL com os fixtures de `tests/chaser-fixtures`.
 
 Instalar no Resolume:
 

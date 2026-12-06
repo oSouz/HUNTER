@@ -1,6 +1,6 @@
 # Gera um zip em dist\ com o plugin, ferramentas e documentação.
 # Uso:  .\scripts\package.ps1                  (RGBSplitGlitch)
-#       .\scripts\package.ps1 -Plugin Chaser   (Chaser + ChaserGen)
+#       .\scripts\package.ps1 -Plugin Chaser   (Chaser + ChaserGen + ChaserStudio)
 
 param(
 	[string]$Plugin = 'RGBSplitGlitch'
@@ -26,6 +26,7 @@ switch ($Plugin) {
 		$payload = @(
 			'@dist\Release\Chaser.dll',
 			'@dist\Release\ChaserGen.exe',
+			'@dist\Release\ChaserStudio.exe',
 			'@README.md',
 			'@LICENSE',
 			'@docs\chaser.md',

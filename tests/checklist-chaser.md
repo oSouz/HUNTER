@@ -9,6 +9,20 @@ Execute depois de instalar `Chaser.dll` e gerar o `chaser.xml`.
 - [ ] O XML foi gravado em `Documents\SliceChaser\chaser.xml`.
 - [ ] O plugin aparece em **Effects** como **Slice Chaser**.
 
+## Slice Chaser Studio (GUI)
+
+- [ ] `ChaserStudio.exe` abre com o tema escuro e sem dependências externas.
+- [ ] **Detectar** encontra o preset ativo do Resolume.
+- [ ] Arrastar um `.xml` para a janela carrega os slices.
+- [ ] Os chips de sequência alternam a prévia; **Todas** mostra as 6 abas.
+- [ ] A prévia desenha os polígonos reais e destaca o passo certo.
+- [ ] Arrastar o controle de `Step` percorre os passos sem travar.
+- [ ] **Inverter Y** muda a orientação da prévia e do XML.
+- [ ] **Alterar** troca o caminho de saída e **Abrir pasta** abre o Explorer.
+- [ ] **Gerar chaser.xml** grava o arquivo no caminho escolhido.
+- [ ] O log mostra slices, resolução, passos e erros em cores distintas.
+- [ ] Fechar e reabrir mantém o caminho, modo, grade e flip.
+
 ## Carregamento e máscara
 
 - [ ] Aplicar o efeito em um clip mostra o conteúdo apenas dentro dos slices.
