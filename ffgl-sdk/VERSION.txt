@@ -1,0 +1,8 @@
+FFGL SDK vendored from https://github.com/resolume/ffgl
+Tag: v2.2
+Commit: fda8d4a5904eaf09dd97ac0f95c246bd7f9f9a46
+License: BSD-3-Clause (see ffgl-sdk/LICENSE.md)
+
+This copy is unmodified. To update, replace this folder with a newer SDK
+release and rebuild; for FFGL master you also need to add deps/glew.props
+and target Resolume 7.3.1+.

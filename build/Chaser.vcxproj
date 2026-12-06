@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffglex\FFGLFBO.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffglex\FFGLScopedBufferBinding.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffglex\FFGLScopedFBOBinding.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffglex\FFGLScopedRenderBufferBinding.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffglex\FFGLScopedSamplerActivation.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffglex\FFGLScopedShaderBinding.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffglex\FFGLScopedTextureBinding.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffglex\FFGLScopedVAOBinding.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffglex\FFGLScreenQuad.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffglex\FFGLShader.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffglex\FFGLUtilities.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffglquickstart\FFGLAudio.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffglquickstart\FFGLEffect.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffglquickstart\FFGLMixer.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffglquickstart\FFGLParam.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffglquickstart\FFGLParamBool.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffglquickstart\FFGLParamEvent.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffglquickstart\FFGLParamFFT.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffglquickstart\FFGLParamOption.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffglquickstart\FFGLParamRange.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffglquickstart\FFGLParamText.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffglquickstart\FFGLParamTrigger.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffglquickstart\FFGLPlugin.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffglquickstart\FFGLRandom.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffglquickstart\FFGLSmoothValue.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffglquickstart\FFGLSource.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffgl\FFGL.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffgl\FFGLLog.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffgl\FFGLPluginInfo.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffgl\FFGLPluginInfoData.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffgl\FFGLPluginManager.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffgl\FFGLPluginSDK.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\ffgl\FFGLThumbnailInfo.cpp" />
+    <ClCompile Include="..\ffgl-sdk\source\lib\glsdk_0_5_2\glload\source\gl_load.c" />
+    <ClCompile Include="..\src\Chaser\Chaser.cpp" />
+    <ClCompile Include="..\src\ChaserCommon\ChaserXml.cpp" />
+    <ClCompile Include="..\src\ChaserCommon\Xml.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\src\Chaser\Chaser.h" />
+    <ClInclude Include="..\src\ChaserCommon\ChaserData.h" />
+    <ClInclude Include="..\src\ChaserCommon\ChaserXml.h" />
+    <ClInclude Include="..\src\ChaserCommon\Xml.h" />
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{B7E4A1C9-3D2F-4A8B-9E6C-1F5D7B2A8C40}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>Chaser</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0.26100.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <CharacterSet>MultiByte</CharacterSet>
+    <PlatformToolset>v143</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <CharacterSet>MultiByte</CharacterSet>
+    <PlatformToolset>v143</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup>
+    <LinkIncremental Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">false</LinkIncremental>
+    <LinkIncremental Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</LinkIncremental>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <OutDir>..\dist\$(Configuration)\</OutDir>
+    <IntDir>..\obj\$(Configuration)\Chaser\</IntDir>
+    <TargetName>Chaser</TargetName>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <OutDir>..\dist\$(Configuration)\</OutDir>
+    <IntDir>..\obj\$(Configuration)\Chaser\</IntDir>
+    <TargetName>Chaser</TargetName>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_WINDOWS;_USRDLL;CHASER_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
+      <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
+      <PrecompiledHeader>
+      </PrecompiledHeader>
+      <WarningLevel>Level3</WarningLevel>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <AdditionalIncludeDirectories>..\ffgl-sdk\source\lib\;..\src\ChaserCommon;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+    </ClCompile>
+    <Link>
+      <ModuleDefinitionFile>..\ffgl-sdk\build\windows\FFGLPlugins.def</ModuleDefinitionFile>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <ProgramDatabaseFile>$(TargetDir)$(TargetName).pdb</ProgramDatabaseFile>
+      <SubSystem>Windows</SubSystem>
+      <ImportLibrary>$(OutDir)$(TargetName).lib</ImportLibrary>
+      <AdditionalDependencies>OpenGL32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <Optimization>MaxSpeed</Optimization>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;_USRDLL;CHASER_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <PrecompiledHeader>
+      </PrecompiledHeader>
+      <WarningLevel>Level3</WarningLevel>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <AdditionalIncludeDirectories>..\ffgl-sdk\source\lib\;..\src\ChaserCommon;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+    </ClCompile>
+    <Link>
+      <ModuleDefinitionFile>..\ffgl-sdk\build\windows\FFGLPlugins.def</ModuleDefinitionFile>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <SubSystem>Windows</SubSystem>
+      <OptimizeReferences>true</OptimizeReferences>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <ImportLibrary>$(OutDir)$(TargetName).lib</ImportLibrary>
+      <AdditionalDependencies>OpenGL32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

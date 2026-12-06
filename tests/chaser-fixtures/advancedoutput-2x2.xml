@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScreenSetup presetFile="">
+  <screens>
+    <Screen name="Screen 1" uniqueId="100">
+      <Params>
+        <Enabled value="1"/>
+      </Params>
+      <layers>
+        <Slice uniqueId="101">
+          <Params>
+            <Param name="Name" value="TL"/>
+            <Param name="Enabled" value="1"/>
+          </Params>
+          <InputRect orientation="0">
+            <v x="0" y="0"/>
+            <v x="0.5" y="0"/>
+            <v x="0.5" y="0.5"/>
+            <v x="0" y="0.5"/>
+          </InputRect>
+          <SliceMask>
+            <ShapeObject>
+              <Shape>
+                <Contour>
+                  <points>
+                    <v x="0" y="0"/>
+                    <v x="0.5" y="0"/>
+                    <v x="0.5" y="0.5"/>
+                    <v x="0" y="0.5"/>
+                  </points>
+                </Contour>
+              </Shape>
+            </ShapeObject>
+          </SliceMask>
+        </Slice>
+        <Slice uniqueId="102">
+          <Params>
+            <Param name="Name" value="TR"/>
+            <Param name="Enabled" value="1"/>
+          </Params>
+          <InputRect orientation="0">
+            <v x="0.5" y="0"/>
+            <v x="1" y="0"/>
+            <v x="1" y="0.5"/>
+            <v x="0.5" y="0.5"/>
+          </InputRect>
+          <SliceMask>
+            <ShapeObject>
+              <Shape>
+                <Contour>
+                  <points>
+                    <v x="0.5" y="0"/>
+                    <v x="1" y="0"/>
+                    <v x="1" y="0.5"/>
+                    <v x="0.5" y="0.5"/>
+                  </points>
+                </Contour>
+              </Shape>
+            </ShapeObject>
+          </SliceMask>
+        </Slice>
+        <Slice uniqueId="103">
+          <Params>
+            <Param name="Name" value="BL"/>
+            <Param name="Enabled" value="1"/>
+          </Params>
+          <InputRect orientation="0">
+            <v x="0" y="0.5"/>
+            <v x="0.5" y="0.5"/>
+            <v x="0.5" y="1"/>
+            <v x="0" y="1"/>
+          </InputRect>
+          <SliceMask>
+            <ShapeObject>
+              <Shape>
+                <Contour>
+                  <points>
+                    <v x="0" y="0.5"/>
+                    <v x="0.5" y="0.5"/>
+                    <v x="0.5" y="1"/>
+                    <v x="0" y="1"/>
+                  </points>
+                </Contour>
+              </Shape>
+            </ShapeObject>
+          </SliceMask>
+        </Slice>
+        <Slice uniqueId="104">
+          <Params>
+            <Param name="Name" value="BR"/>
+            <Param name="Enabled" value="1"/>
+          </Params>
+          <InputRect orientation="0">
+            <v x="0.5" y="0.5"/>
+            <v x="1" y="0.5"/>
+            <v x="1" y="1"/>
+            <v x="0.5" y="1"/>
+          </InputRect>
+          <SliceMask>
+            <ShapeObject>
+              <Shape>
+                <Contour>
+                  <points>
+                    <v x="0.5" y="0.5"/>
+                    <v x="1" y="0.5"/>
+                    <v x="1" y="1"/>
+                    <v x="0.5" y="1"/>
+                  </points>
+                </Contour>
+              </Shape>
+            </ShapeObject>
+          </SliceMask>
+        </Slice>
+      </layers>
+    </Screen>
+  </screens>
+</ScreenSetup>

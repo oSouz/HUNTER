@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Chaser version="1" width="256" height="256" flipY="0">
+  <Slices>
+    <Slice id="1" name="Wide" screen="Screen 1" enabled="1">
+      <InputRect>
+        <P x="0" y="0"/>
+        <P x="1" y="0"/>
+        <P x="1" y="0.5"/>
+        <P x="0" y="0.5"/>
+      </InputRect>
+      <Mask>
+        <P x="0" y="0"/>
+        <P x="1" y="0"/>
+        <P x="1" y="0.5"/>
+        <P x="0" y="0.5"/>
+      </Mask>
+    </Slice>
+  </Slices>
+  <Sequences>
+    <Sequence name="One">
+      <Step><S id="1"/></Step>
+    </Sequence>
+  </Sequences>
+</Chaser>

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Chaser version="1" width="256" height="256" flipY="0">
+  <Slices>
+    <Slice id="1" name="TL" screen="Screen 1" enabled="1">
+      <InputRect>
+        <P x="0" y="0"/>
+        <P x="0.5" y="0"/>
+        <P x="0.5" y="0.5"/>
+        <P x="0" y="0.5"/>
+      </InputRect>
+      <Mask>
+        <P x="0" y="0"/>
+        <P x="0.5" y="0"/>
+        <P x="0.5" y="0.5"/>
+        <P x="0" y="0.5"/>
+      </Mask>
+    </Slice>
+    <Slice id="2" name="TR" screen="Screen 1" enabled="1">
+      <InputRect>
+        <P x="0.5" y="0"/>
+        <P x="1" y="0"/>
+        <P x="1" y="0.5"/>
+        <P x="0.5" y="0.5"/>
+      </InputRect>
+      <Mask>
+        <P x="0.5" y="0"/>
+        <P x="1" y="0"/>
+        <P x="1" y="0.5"/>
+        <P x="0.5" y="0.5"/>
+      </Mask>
+    </Slice>
+    <Slice id="3" name="BL" screen="Screen 1" enabled="1">
+      <InputRect>
+        <P x="0" y="0.5"/>
+        <P x="0.5" y="0.5"/>
+        <P x="0.5" y="1"/>
+        <P x="0" y="1"/>
+      </InputRect>
+      <Mask>
+        <P x="0" y="0.5"/>
+        <P x="0.5" y="0.5"/>
+        <P x="0.5" y="1"/>
+        <P x="0" y="1"/>
+      </Mask>
+    </Slice>
+    <Slice id="4" name="BR" screen="Screen 1" enabled="1">
+      <InputRect>
+        <P x="0.5" y="0.5"/>
+        <P x="1" y="0.5"/>
+        <P x="1" y="1"/>
+        <P x="0.5" y="1"/>
+      </InputRect>
+      <Mask>
+        <P x="0.5" y="0.5"/>
+        <P x="1" y="0.5"/>
+        <P x="1" y="1"/>
+        <P x="0.5" y="1"/>
+      </Mask>
+    </Slice>
+  </Slices>
+  <Sequences>
+    <Sequence name="Rows">
+      <Step><S id="1"/><S id="2"/></Step>
+      <Step><S id="3"/><S id="4"/></Step>
+    </Sequence>
+    <Sequence name="Cols">
+      <Step><S id="1"/><S id="3"/></Step>
+      <Step><S id="2"/><S id="4"/></Step>
+    </Sequence>
+  </Sequences>
+</Chaser>

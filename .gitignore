@@ -1,0 +1,10 @@
+# Build artifacts
+obj/
+dist/
+binaries/
+*.user
+*.suo
+.vs/
+
+# Local
+*.log
