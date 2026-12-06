@@ -30,6 +30,7 @@ switch ($Plugin) {
 			'@README.md',
 			'@LICENSE',
 			'@docs\chaser.md',
+			'@docs\studio.png',
 			'@tests\checklist-chaser.md',
 			'@tests\chaser-fixtures\advancedoutput-2x2.xml'
 		)
@@ -50,7 +51,17 @@ foreach ($entry in $payload) {
 	$relative = $entry.TrimStart('@')
 	$source = Join-Path $root $relative
 	if (-not (Test-Path $source)) { throw "Arquivo não encontrado: $source" }
-	Copy-Item $source (Join-Path $stage (Split-Path $source -Leaf)) -Force
+
+	# Binaries go to the zip root; docs/ and tests/ keep the repository layout
+	# so the links inside the README keep working after unzipping.
+	$destination = if ($relative.StartsWith('dist\')) {
+		Join-Path $stage (Split-Path $source -Leaf)
+	} else {
+		Join-Path $stage $relative
+	}
+	$parent = Split-Path $destination -Parent
+	if (-not (Test-Path $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
+	Copy-Item $source $destination -Force
 }
 
 $zip = Join-Path $root "dist\$zipName"
