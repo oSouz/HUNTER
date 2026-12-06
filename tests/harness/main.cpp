@@ -152,6 +152,20 @@ static void PrintMetadata( bool verbose )
 
 		printf( "  [%2u] %-14s %-9s default=%-8.3f range=[%.2f .. %.2f]\n",
 				i, name ? name : "(null)", TypeName( type ), defF, range.range.min, range.range.max );
+
+		if( type == FF_TYPE_OPTION )
+		{
+			const FFUInt32 elements = Result( Call( FF_GET_NUM_PARAMETER_ELEMENTS, UInt( i ) ) );
+			printf( "       options    :" );
+			for( FFUInt32 j = 0; j < elements; ++j )
+			{
+				GetParameterElementNameStruct arguments = { i, j };
+				const char* element =
+					(const char*)Call( FF_GET_PARAMETER_ELEMENT_NAME, Ptr( &arguments ) ).PointerValue;
+				printf( " %s", element ? element : "(null)" );
+			}
+			printf( "\n" );
+		}
 	}
 }
 
@@ -551,6 +565,7 @@ static int RunChaserTests( GLuint tex, FFGLTextureStruct* texPtr, ProcessOpenGLS
 int wmain( int argc, wchar_t** argv )
 {
 	bool infoOnly = false;
+	bool listParams = false;
 	std::filesystem::path fixtures = L"tests\\chaser-fixtures";
 
 	int argIndex = 1;
@@ -559,6 +574,12 @@ int wmain( int argc, wchar_t** argv )
 		if( wcscmp( argv[ argIndex ], L"--info" ) == 0 )
 		{
 			infoOnly = true;
+			++argIndex;
+		}
+		else if( wcscmp( argv[ argIndex ], L"--params" ) == 0 )
+		{
+			infoOnly = true;
+			listParams = true;
 			++argIndex;
 		}
 		else if( wcscmp( argv[ argIndex ], L"--fixtures" ) == 0 && argIndex + 1 < argc )
@@ -574,7 +595,7 @@ int wmain( int argc, wchar_t** argv )
 
 	if( argIndex >= argc )
 	{
-		wprintf( L"usage: harness [--info] [--fixtures <dir>] <plugin.dll>\n" );
+		wprintf( L"usage: harness [--info|--params] [--fixtures <dir>] <plugin.dll>\n" );
 		return 2;
 	}
 
@@ -601,7 +622,7 @@ int wmain( int argc, wchar_t** argv )
 		return 1;
 	}
 
-	PrintMetadata( !infoOnly );
+	PrintMetadata( !infoOnly || listParams );
 	if( infoOnly )
 	{
 		Call( FF_DEINITIALISE );
