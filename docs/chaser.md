@@ -165,11 +165,13 @@ Lista slices, retângulos, máscaras e os passos gerados.
 `Step` é um parâmetro normal do Resolume: o plugin não tem relógio interno.
 
 Com `Echoes = 1`, `Sustain = 0.2` e `Release = 0.8`, o passo fica 100% visível
-nos primeiros 20%, faz fade nos 60% seguintes e fica invisível nos 20% finais.
-`Sustain = 1` e `Release = 0` cortam seco.
+até 20% da duração e faz fade linear até 0 nos 80% restantes. `Sustain = 1` e
+`Release = 0` cortam seco. Se `Sustain + Release < 1`, sobra um trecho apagado
+no fim do passo.
 
 Com `Echoes = 2`, o passo anterior continua visível durante o passo atual, com
-opacidade decrescente.
+opacidade decrescente (com os valores acima, ele aparece a 62,5% no início do
+passo atual).
 
 ## 4. Recarregar sem reiniciar o Resolume
 
