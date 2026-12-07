@@ -32,7 +32,7 @@ Todos leem o mesmo `chaser.xml` do Slice Chaser:
 
 Ou o caminho definido em `SLICECHASER_XML`. O arquivo é recarregado quando muda
 (mtime, no máximo uma vez por segundo). O gerador `ChaserGen.exe` e o
-`ChaserStudio.exe` continuam sendo a forma recomendada de criar o XML.
+`sHunter.exe` continuam sendo a forma recomendada de criar o XML.
 
 ## Seleção de slice
 
@@ -48,8 +48,8 @@ usar o mesmo `chaser.xml` em várias camadas e escolher, em cada instância, qua
 slice ela afeta. O filtro é aplicado tanto na opacidade compartilhada quanto nos
 plugins que usam texturas próprias (Bumper, Random, Mask e Lightning).
 
-Para uma sequência/chase, use o modo **Custom** do `ChaserStudio.exe`: clique
-nos slices da prévia na ordem desejada. Para deixar o efeito fixo em um slice,
+Para uma sequência/chase, use o modo **Custom** do `sHunter.exe`: clique
+nos slices do canvas na ordem desejada. Para deixar o efeito fixo em um slice,
 clique só nele (ou use o parâmetro `Slice` no Resolume).
 
 ## Parâmetros

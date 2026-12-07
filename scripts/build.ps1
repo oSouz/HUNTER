@@ -1,6 +1,6 @@
 # Build dos plugins FFGL (Release x64) e execução dos testes.
 # Uso:  .\scripts\build.ps1                       (RGBSplitGlitch + testes)
-#       .\scripts\build.ps1 -Plugin Chaser        (Chaser + ChaserGen + ChaserStudio + testes)
+#       .\scripts\build.ps1 -Plugin Chaser        (Chaser + ChaserGen + sHUNTER + testes)
 #       .\scripts\build.ps1 -Plugin SliceSuite    (os nove plugins da suíte + testes)
 #       .\scripts\build.ps1 -All                  (tudo)
 #       .\scripts\build.ps1 -Debug                (Debug, sem testes)
@@ -68,10 +68,10 @@ foreach ($name in $plugins) {
 
 			$dll = Join-Path $root "dist\$config\Chaser.dll"
 			$gen = Join-Path $root "dist\$config\ChaserGen.exe"
-			$studio = Join-Path $root "dist\$config\ChaserStudio.exe"
+			$studio = Join-Path $root "dist\$config\sHunter.exe"
 			if (-not (Test-Path $dll)) { throw "DLL não encontrado em $dll" }
 			if (-not (Test-Path $gen)) { throw "ChaserGen não encontrado em $gen" }
-			if (-not (Test-Path $studio)) { throw "ChaserStudio não encontrado em $studio" }
+			if (-not (Test-Path $studio)) { throw "sHUNTER não encontrado em $studio" }
 			Write-Host "OK: $dll" -ForegroundColor Green
 			Write-Host "OK: $gen" -ForegroundColor Green
 			Write-Host "OK: $studio" -ForegroundColor Green

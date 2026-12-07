@@ -77,62 +77,123 @@ void StudioApp::UpdateHover( float x, float y )
 	Hot hot = Hot::None;
 	int chip = -1;
 	int tab = -1;
+	int nav = -1;
+	int step = -1;
 	std::string sliceId;
 
 	if( m_generateButton.contains( x, y ) )
+	{
 		hot = Hot::Generate;
-	else if( m_detectButton.contains( x, y ) )
-		hot = Hot::Detect;
-	else if( m_browseButton.contains( x, y ) )
-		hot = Hot::Browse;
-	else if( m_manualButton.contains( x, y ) )
-		hot = Hot::Manual;
-	else if( !m_options.allModes && m_options.mode == "custom" && m_clearButton.contains( x, y ) )
-		hot = Hot::Clear;
-	else if( m_changeOutputButton.contains( x, y ) )
-		hot = Hot::ChangeOutput;
-	else if( m_openFolderButton.contains( x, y ) )
-		hot = Hot::OpenFolder;
-	else if( m_flipRow.contains( x, y ) )
-		hot = Hot::Flip;
-	else if( m_gridBox.contains( x, y ) )
-		hot = Hot::Grid;
+	}
 	else
 	{
-		for( size_t i = 0; i < m_chips.size(); ++i )
+		for( size_t i = 0; i < m_navRects.size(); ++i )
 		{
-			if( m_chips[ i ].rect.contains( x, y ) )
+			if( m_navRects[ i ].contains( x, y ) )
 			{
-				hot = Hot::Chip;
-				chip = static_cast< int >( i );
+				hot = Hot::Nav;
+				nav = static_cast< int >( i );
 				break;
 			}
 		}
-		if( hot == Hot::None )
+	}
+
+	if( hot == Hot::None )
+	{
+		switch( m_panel )
 		{
-			for( size_t i = 0; i < m_tabRects.size(); ++i )
+		case Panel::Origin:
+			if( m_detectButton.contains( x, y ) )
+				hot = Hot::Detect;
+			else if( m_browseButton.contains( x, y ) )
+				hot = Hot::Browse;
+			break;
+
+		case Panel::Sequences:
+			for( size_t i = 0; i < m_chips.size(); ++i )
 			{
-				if( m_tabRects[ i ].contains( x, y ) )
+				if( m_chips[ i ].rect.contains( x, y ) )
 				{
-					hot = Hot::Tab;
-					tab = static_cast< int >( i );
+					hot = Hot::Chip;
+					chip = static_cast< int >( i );
+					break;
+				}
+			}
+			if( hot == Hot::None && m_gridBox.contains( x, y ) )
+				hot = Hot::Grid;
+			else if( hot == Hot::None && m_manualButton.contains( x, y ) )
+				hot = Hot::Manual;
+			else if( hot == Hot::None && m_clearButton.contains( x, y ) )
+				hot = Hot::Clear;
+			else if( hot == Hot::None && m_flipRow.contains( x, y ) )
+				hot = Hot::Flip;
+			break;
+
+		case Panel::Output:
+			if( m_changeOutputButton.contains( x, y ) )
+				hot = Hot::ChangeOutput;
+			else if( m_openFolderButton.contains( x, y ) )
+				hot = Hot::OpenFolder;
+			break;
+
+		case Panel::Log:
+			break;
+		}
+	}
+
+	if( hot == Hot::None )
+	{
+		if( m_playButton.contains( x, y ) )
+			hot = Hot::Play;
+		else if( m_prevButton.contains( x, y ) )
+			hot = Hot::PrevStep;
+		else if( m_nextButton.contains( x, y ) )
+			hot = Hot::NextStep;
+		else if( m_prevSeqButton.contains( x, y ) )
+			hot = Hot::PrevSeq;
+		else if( m_nextSeqButton.contains( x, y ) )
+			hot = Hot::NextSeq;
+		else if( m_resetButton.contains( x, y ) )
+			hot = Hot::ResetStep;
+		else
+		{
+			for( size_t i = 0; i < m_stepButtons.size(); ++i )
+			{
+				if( m_stepButtons[ i ].contains( x, y ) )
+				{
+					hot = Hot::StepButton;
+					step = static_cast< int >( i );
 					break;
 				}
 			}
 		}
-		if( hot == Hot::None )
-		{
-			const RectF sliderHit = { m_slider.l, m_slider.t - 10.0f, m_slider.r, m_slider.b + 10.0f };
-			if( sliderHit.contains( x, y ) )
-				hot = Hot::Slider;
-		}
-		if( hot == Hot::None && SliceAt( x, y, &sliceId ) )
-			hot = Hot::Preview;
+
+		const RectF trackHit = { m_track.l, m_track.t - 8.0f, m_track.r, m_track.t + 12.0f };
+		if( hot == Hot::None && trackHit.contains( x, y ) )
+			hot = Hot::Slider;
 	}
+
+	if( hot == Hot::None )
+	{
+		for( size_t i = 0; i < m_tabRects.size(); ++i )
+		{
+			if( m_tabRects[ i ].contains( x, y ) )
+			{
+				hot = Hot::Tab;
+				tab = static_cast< int >( i );
+				break;
+			}
+		}
+	}
+
+	if( hot == Hot::None && SliceAt( x, y, &sliceId ) )
+		hot = Hot::Preview;
 
 	m_hot = hot;
 	m_hotChip = chip;
 	m_hotTab = tab;
+	m_hotNav = nav;
+	m_hotStep = step;
 	m_hotSlice = sliceId;
 }
 
@@ -188,8 +249,8 @@ LRESULT StudioApp::Handle( UINT message, WPARAM wparam, LPARAM lparam )
 		if( dpi == 0 )
 			dpi = 96;
 		const float scale = static_cast< float >( dpi ) / 96.0f;
-		info->ptMinTrackSize.x = static_cast< LONG >( 1150.0f * scale );
-		info->ptMinTrackSize.y = static_cast< LONG >( 860.0f * scale );
+		info->ptMinTrackSize.x = static_cast< LONG >( 1120.0f * scale );
+		info->ptMinTrackSize.y = static_cast< LONG >( 800.0f * scale );
 		return 0;
 	}
 
@@ -201,12 +262,26 @@ LRESULT StudioApp::Handle( UINT message, WPARAM wparam, LPARAM lparam )
 		const Hot oldHot = m_hot;
 		const int oldChip = m_hotChip;
 		const int oldTab = m_hotTab;
+		const int oldNav = m_hotNav;
+		const int oldStep = m_hotStep;
 		UpdateHover( x, y );
 
-		if( m_dragSlider )
+		if( m_dragTrack )
 			SetStepFromX( x );
-		else if( oldHot != m_hot || oldChip != m_hotChip || oldTab != m_hotTab )
+		else if( m_dragSteps )
+		{
+			const int count = CurrentStepCount();
+			if( count > 0 && m_track.w() > 0.0f )
+			{
+				const float t = std::clamp( ( x - m_track.l ) / m_track.w(), 0.0f, 0.9999f );
+				SelectStep( static_cast< int >( t * count ) );
+			}
+		}
+		else if( oldHot != m_hot || oldChip != m_hotChip || oldTab != m_hotTab ||
+				 oldNav != m_hotNav || oldStep != m_hotStep )
+		{
 			InvalidateRect( m_hwnd, nullptr, FALSE );
+		}
 
 		TRACKMOUSEEVENT track = { sizeof( track ), TME_LEAVE, m_hwnd, 0 };
 		TrackMouseEvent( &track );
@@ -217,6 +292,8 @@ LRESULT StudioApp::Handle( UINT message, WPARAM wparam, LPARAM lparam )
 		m_hot = Hot::None;
 		m_hotChip = -1;
 		m_hotTab = -1;
+		m_hotNav = -1;
+		m_hotStep = -1;
 		m_hotSlice.clear();
 		InvalidateRect( m_hwnd, nullptr, FALSE );
 		return 0;
@@ -238,6 +315,11 @@ LRESULT StudioApp::Handle( UINT message, WPARAM wparam, LPARAM lparam )
 
 		switch( m_hot )
 		{
+		case Hot::Nav:
+			if( m_hotNav >= 0 && m_hotNav < 4 )
+				SetPanel( static_cast< Panel >( m_hotNav ) );
+			break;
+
 		case Hot::Generate:
 			Generate();
 			break;
@@ -290,6 +372,7 @@ LRESULT StudioApp::Handle( UINT message, WPARAM wparam, LPARAM lparam )
 					m_options.mode = chip.id;
 				}
 				m_previewSeq = 0;
+				m_step = 0.0f;
 				ApplyOptions();
 				if( chip.id == "custom" && m_options.customSteps.empty() )
 					Log( L"Clique nos slices da prévia, na ordem do chase.", 3 );
@@ -301,12 +384,53 @@ LRESULT StudioApp::Handle( UINT message, WPARAM wparam, LPARAM lparam )
 			{
 				m_previewSeq = m_hotTab;
 				m_step = 0.0f;
+				RecomputeStepButtons();
 				InvalidateRect( m_hwnd, nullptr, FALSE );
 			}
 			break;
 
+		case Hot::Play:
+			TogglePlayback();
+			break;
+
+		case Hot::PrevStep:
+			StepBy( -1 );
+			break;
+
+		case Hot::NextStep:
+			StepBy( 1 );
+			break;
+
+		case Hot::PrevSeq:
+		case Hot::NextSeq:
+		{
+			const int count = static_cast< int >( m_build.data.sequences.size() );
+			if( count > 0 )
+			{
+				m_previewSeq = ( m_previewSeq + ( m_hot == Hot::NextSeq ? 1 : -1 ) + count ) % count;
+				m_step = 0.0f;
+				RecomputeStepButtons();
+				InvalidateRect( m_hwnd, nullptr, FALSE );
+			}
+			break;
+		}
+
+		case Hot::ResetStep:
+			m_step = 0.0f;
+			InvalidateRect( m_hwnd, nullptr, FALSE );
+			break;
+
+		case Hot::StepButton:
+			if( m_hotStep >= 0 )
+			{
+				m_dragSteps = true;
+				SetCapture( m_hwnd );
+				SelectStep( m_hotStep );
+			}
+			break;
+
 		case Hot::Slider:
-			m_dragSlider = true;
+			m_dragTrack = true;
 			SetCapture( m_hwnd );
 			SetStepFromX( x );
 			break;
@@ -320,10 +444,37 @@ LRESULT StudioApp::Handle( UINT message, WPARAM wparam, LPARAM lparam )
 	}
 
 	case WM_LBUTTONUP:
-		if( m_dragSlider )
+		if( m_dragTrack || m_dragSteps )
 		{
-			m_dragSlider = false;
+			m_dragTrack = false;
+			m_dragSteps = false;
 			ReleaseCapture();
+		}
+		return 0;
+
+	case WM_TIMER:
+		if( wparam == 1 )
+		{
+			if( !m_playing )
+			{
+				KillTimer( m_hwnd, 1 );
+				return 0;
+			}
+
+			const ULONGLONG now = GetTickCount64();
+			const float dt = std::min( 0.25f, static_cast< float >( now - m_lastTick ) / 1000.0f );
+			m_lastTick = now;
+
+			if( CurrentStepCount() <= 0 )
+			{
+				TogglePlayback();
+				return 0;
+			}
+
+			m_step += dt / std::max( 0.05f, m_stepDuration );
+			if( m_step >= 1.0f )
+				m_step = std::fmod( m_step, 1.0f );
+			InvalidateRect( m_hwnd, nullptr, FALSE );
 		}
 		return 0;
 
@@ -334,9 +485,9 @@ LRESULT StudioApp::Handle( UINT message, WPARAM wparam, LPARAM lparam )
 		const float x = static_cast< float >( point.x ) / m_scale;
 		const float y = static_cast< float >( point.y ) / m_scale;
 
-		if( m_logArea.contains( x, y ) )
+		if( m_panel == Panel::Log && m_logArea.contains( x, y ) )
 		{
-			const int lineHeight = 18;
+			const int lineHeight = 16;
 			const int delta = GET_WHEEL_DELTA_WPARAM( wparam ) / WHEEL_DELTA;
 			const int total = static_cast< int >( m_log.size() ) * lineHeight;
 			const int maximum = std::max( 0, total - static_cast< int >( m_logArea.h() ) );
@@ -398,6 +549,8 @@ LRESULT StudioApp::Handle( UINT message, WPARAM wparam, LPARAM lparam )
 		}
 		if( wparam == VK_ESCAPE )
 		{
+			if( m_playing )
+				TogglePlayback();
 			if( m_gridFocused )
 			{
 				m_gridFocused = false;
@@ -406,6 +559,21 @@ LRESULT StudioApp::Handle( UINT message, WPARAM wparam, LPARAM lparam )
 					: L"";
 				InvalidateRect( m_hwnd, nullptr, FALSE );
 			}
+			return 0;
+		}
+		if( wparam == VK_SPACE && !m_gridFocused )
+		{
+			TogglePlayback();
+			return 0;
+		}
+		if( wparam == VK_LEFT && !m_gridFocused )
+		{
+			StepBy( -1 );
+			return 0;
+		}
+		if( wparam == VK_RIGHT && !m_gridFocused )
+		{
+			StepBy( 1 );
 			return 0;
 		}
 		if( wparam == 'O' && ( GetKeyState( VK_CONTROL ) & 0x8000 ) )
@@ -428,6 +596,8 @@ LRESULT StudioApp::Handle( UINT message, WPARAM wparam, LPARAM lparam )
 				m_options.manual = dropped;
 				m_options.mode = "manual";
 				m_options.allModes = false;
+				m_step = 0.0f;
+				m_panel = Panel::Sequences;
 				ApplyOptions();
 				Log( L"Arquivo manual: " + dropped.wstring(), 3 );
 			}
@@ -459,6 +629,7 @@ LRESULT StudioApp::Handle( UINT message, WPARAM wparam, LPARAM lparam )
 		return 0;
 
 	case WM_DESTROY:
+		KillTimer( m_hwnd, 1 );
 		PostQuitMessage( 0 );
 		return 0;
 

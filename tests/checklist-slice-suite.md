@@ -4,7 +4,7 @@ Pré-requisitos:
 
 - Resolume Arena/Avenue 7.3.1+
 - Os nove DLLs em `Documents\Resolume Arena\Extra Effects\`
-- `chaser.xml` gerado pelo `ChaserGen.exe` ou `ChaserStudio.exe`
+- `chaser.xml` gerado pelo `ChaserGen.exe` ou `sHunter.exe`
 - Um composition com pelo menos 4 slices no Advanced Output
 
 ## Instalação
@@ -92,7 +92,7 @@ Pré-requisitos:
 
 - [ ] `Slice` 0 mostra todos; `1..N` mostra só o slice escolhido
 - [ ] O display do `Slice` mostra o nome do slice, não só o número
-- [ ] No Studio, o chip **Custom** monta a ordem pelos cliques na prévia
+- [ ] No sHUNTER, o chip **Custom** monta a ordem pelos cliques no canvas
 - [ ] Renomear/remover o `chaser.xml` não trava nenhum plugin
 - [ ] Recriar o `chaser.xml` é detectado em até ~1 segundo
 - [ ] Todos os plugins restauram o estado GL (sem vazamento visível)

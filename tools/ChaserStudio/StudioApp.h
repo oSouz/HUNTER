@@ -26,7 +26,7 @@ struct RectF
 	D2D1_RECT_F d2d() const { return D2D1::RectF( l, t, r, b ); }
 };
 
-/** Native Direct2D front end for the Slice Chaser generator. */
+/** Native Direct2D front end for the sHUNTER slice chaser generator. */
 class StudioApp
 {
 public:
@@ -37,9 +37,18 @@ public:
 	int Run();
 
 private:
+	enum class Panel
+	{
+		Origin,
+		Sequences,
+		Output,
+		Log
+	};
+
 	enum class Hot
 	{
 		None,
+		Nav,
 		Detect,
 		Browse,
 		Manual,
@@ -52,7 +61,14 @@ private:
 		Chip,
 		Tab,
 		Slider,
-		Preview
+		Preview,
+		Play,
+		PrevStep,
+		NextStep,
+		PrevSeq,
+		NextSeq,
+		ResetStep,
+		StepButton
 	};
 
 	enum class Status
@@ -85,6 +101,7 @@ private:
 	void CreateTextFormats();
 	void UpdateLayout();
 	void RecomputeTabs();
+	void RecomputeStepButtons();
 	void Paint();
 	void LoadConfig();
 	void SaveConfig();
@@ -107,6 +124,10 @@ private:
 	void ToggleCustomSlice( const std::string& id );
 	void ClearCustomSlices();
 	bool SliceAt( float x, float y, std::string* id ) const;
+	void SetPanel( Panel panel );
+	void TogglePlayback();
+	void StepBy( int delta );
+	void SelectStep( int index );
 
 	// --- helpers ---------------------------------------------------------
 	std::filesystem::path DocumentsPath() const;
@@ -118,19 +139,22 @@ private:
 	// --- drawing (StudioDraw.cpp) ---------------------------------------
 	void Draw();
 	void DrawBackground();
-	void DrawHeader();
-	void DrawOriginCard();
-	void DrawSequencesCard();
-	void DrawOutputCard();
-	void DrawGenerateButton();
-	void DrawTipCard();
-	void DrawPreviewCard();
-	void DrawLogCard();
+	void DrawTopBar();
+	void DrawSidebar();
+	void DrawSidebarNav();
+	void DrawOriginPanel();
+	void DrawSequencesPanel();
+	void DrawOutputPanel();
+	void DrawLogPanel();
+	void DrawCanvas();
+	void DrawTransport();
+	void DrawStepButtons();
+	void DrawSouzMark( const RectF& area );
+	void DrawPlayGlyph( const RectF& area, bool playing );
 	void DrawSlicePreview( const RectF& area );
 	RectF PreviewComposition() const;
-	void DrawCard( const RectF& rect, const wchar_t* title );
 	void DrawButton( const RectF& rect, const std::wstring& label, bool primary, bool hovered, bool enabled );
-	void DrawIconButton( const RectF& rect, const std::wstring& label, bool hovered );
+	void DrawIconButton( const RectF& rect, const std::wstring& label, bool hovered, bool accent = false );
 	void DrawChip( const Chip& chip, bool selected, bool hovered );
 	void DrawToggle( const RectF& track, bool on, bool hovered );
 	void DrawTextIn( const std::wstring& text, const RectF& rect, IDWriteTextFormat* format,
@@ -166,6 +190,7 @@ private:
 
 	Microsoft::WRL::ComPtr< IDWriteTextFormat > m_fmtBrand;
 	Microsoft::WRL::ComPtr< IDWriteTextFormat > m_fmtSub;
+	Microsoft::WRL::ComPtr< IDWriteTextFormat > m_fmtNav;
 	Microsoft::WRL::ComPtr< IDWriteTextFormat > m_fmtCard;
 	Microsoft::WRL::ComPtr< IDWriteTextFormat > m_fmtBody;
 	Microsoft::WRL::ComPtr< IDWriteTextFormat > m_fmtSmall;
@@ -175,6 +200,8 @@ private:
 	Microsoft::WRL::ComPtr< IDWriteTextFormat > m_fmtChip;
 	Microsoft::WRL::ComPtr< IDWriteTextFormat > m_fmtPath;
 	Microsoft::WRL::ComPtr< IDWriteTextFormat > m_fmtMono;
+	Microsoft::WRL::ComPtr< IDWriteTextFormat > m_fmtStep;
+	Microsoft::WRL::ComPtr< IDWriteTextFormat > m_fmtLogo;
 
 	chaser::Data m_arena;
 	chaser::BuildResult m_build;
@@ -184,9 +211,14 @@ private:
 	std::filesystem::path m_output;
 	std::filesystem::path m_manual;
 
+	Panel m_panel = Panel::Sequences;
 	int m_previewSeq = 0;
 	float m_step = 0.0f;
-	bool m_dragSlider = false;
+	bool m_dragSteps = false;
+	bool m_dragTrack = false;
+	bool m_playing = false;
+	ULONGLONG m_lastTick = 0;
+	float m_stepDuration = 0.9f;
 	bool m_gridFocused = false;
 	bool m_gridValid = true;
 	std::wstring m_gridText;
@@ -197,32 +229,47 @@ private:
 	Status m_status = Status::Info;
 
 	// Layout rects, recomputed on resize and DPI changes.
-	RectF m_originCard;
-	RectF m_sequenceCard;
-	RectF m_outputCard;
+	RectF m_topBar;
+	RectF m_sideBar;
+	RectF m_canvas;
+	RectF m_transport;
+	RectF m_navArea;
+	RectF m_panelArea;
+	RectF m_footerArea;
 	RectF m_generateButton;
-	RectF m_tipCard;
-	RectF m_previewCard;
-	RectF m_logCard;
+	RectF m_statusPill;
+	RectF m_versionPill;
 	RectF m_pathBox;
 	RectF m_detectButton;
 	RectF m_browseButton;
-	RectF m_manualButton;
 	RectF m_outputPathBox;
 	RectF m_changeOutputButton;
 	RectF m_openFolderButton;
 	RectF m_gridBox;
+	RectF m_manualButton;
 	RectF m_clearButton;
 	RectF m_flipRow;
 	RectF m_flipSwitch;
 	RectF m_previewArea;
-	RectF m_slider;
+	RectF m_track;
 	RectF m_logArea;
+	RectF m_playButton;
+	RectF m_prevButton;
+	RectF m_nextButton;
+	RectF m_prevSeqButton;
+	RectF m_nextSeqButton;
+	RectF m_resetButton;
+	RectF m_loopChip;
+	RectF m_seqNamePill;
 
 	std::vector< Chip > m_chips;
+	std::vector< RectF > m_navRects;
+	std::vector< RectF > m_stepButtons;
 	std::vector< RectF > m_tabRects;
 	int m_hotChip = -1;
 	int m_hotTab = -1;
+	int m_hotNav = -1;
+	int m_hotStep = -1;
 	Hot m_hot = Hot::None;
 	std::string m_hotSlice;
 };

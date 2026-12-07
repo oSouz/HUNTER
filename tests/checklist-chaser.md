@@ -9,23 +9,29 @@ Execute depois de instalar `Chaser.dll` e gerar o `chaser.xml`.
 - [ ] O XML foi gravado em `Documents\SliceChaser\chaser.xml`.
 - [ ] O plugin aparece em **Effects** como **Slice Chaser**.
 
-## Slice Chaser Studio (GUI)
+## sHUNTER (GUI)
 
-- [ ] `ChaserStudio.exe` abre com o tema escuro e sem dependências externas.
+- [ ] `sHunter.exe` abre com o tema escuro e sem dependências externas.
+- [ ] A barra superior mostra `sHUNTER`, o wordmark SOUZ, slices, resolução,
+      nome do XML, status e versão.
 - [ ] **Detectar** encontra o preset ativo do Resolume.
 - [ ] Arrastar um `.xml` para a janela carrega os slices.
-- [ ] Os chips de sequência alternam a prévia; **Todas** mostra as 6 abas.
-- [ ] O chip **Custom** monta a ordem clicando nos slices da prévia (cada clique
+- [ ] O menu lateral alterna entre Origem, Sequências, Saída e Log.
+- [ ] Os chips de sequência alternam o canvas; **Todas** mostra as 6 abas.
+- [ ] O chip **Custom** monta a ordem clicando nos slices do canvas (cada clique
       vira um passo, com o número da ordem no slice).
 - [ ] Clicar de novo no mesmo slice remove o passo; **Limpar** apaga a seleção.
-- [ ] A sequência Custom sobrevive a fechar e reabrir o Studio.
-- [ ] A prévia desenha os polígonos reais e destaca o passo certo.
-- [ ] Arrastar o controle de `Step` percorre os passos sem travar.
-- [ ] **Inverter Y** muda a orientação da prévia e do XML.
+- [ ] A sequência Custom sobrevive a fechar e reabrir o sHUNTER.
+- [ ] O canvas desenha os polígonos reais e destaca o passo certo em laranja.
+- [ ] O transporte toca/pausa (`Espaço`), avança/volta (`←`/`→`) e troca de
+      sequência.
+- [ ] Clicar num botão de passo ou arrastar o slider fino seleciona o passo.
+- [ ] O rodapé do menu lateral mostra o wordmark SOUZ e a versão.
+- [ ] **Inverter Y** muda a orientação do canvas e do XML.
 - [ ] **Alterar** troca o caminho de saída e **Abrir pasta** abre o Explorer.
 - [ ] **Gerar chaser.xml** grava o arquivo no caminho escolhido.
 - [ ] O log mostra slices, resolução, passos e erros em cores distintas.
-- [ ] Fechar e reabrir mantém o caminho, modo, grade e flip.
+- [ ] Fechar e reabrir mantém o caminho, modo, grade, flip e painel ativo.
 
 ## Carregamento e máscara
 

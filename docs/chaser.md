@@ -60,16 +60,17 @@ Para apontar um arquivo específico:
   --mode  rows
 ```
 
-### Slice Chaser Studio (interface gráfica)
+### sHUNTER (interface gráfica)
 
-`ChaserStudio.exe` faz o mesmo trabalho com uma interface visual (Win32 +
-Direct2D, sem dependências externas):
+`sHunter.exe` faz o mesmo trabalho com uma interface visual (Win32 + Direct2D,
+sem dependências externas), com barra superior, menu lateral, canvas de slices e
+transporte de passos:
 
-![Slice Chaser Studio](studio.png)
+![sHUNTER](studio.png)
 
 ```powershell
-.\dist\Release\ChaserStudio.exe
-.\dist\Release\ChaserStudio.exe --input "C:\...\AdvancedOutput.xml"
+.\dist\Release\sHunter.exe
+.\dist\Release\sHunter.exe --input "C:\...\AdvancedOutput.xml"
 ```
 
 - **Origem** — detecta o preset ativo, abre o seletor de arquivo ou aceita
@@ -80,14 +81,16 @@ Direct2D, sem dependências externas):
 - **Grade** — `auto`, um número (`4` vira 4×4) ou `3x2`.
 - **Inverter Y** — para setups escritos com origem embaixo.
 - **Saída** — mostra e permite alterar o caminho e abrir a pasta.
-- **Prévia** — desenha os polígonos reais dos slices, destaca os ativos no passo
-  atual e permite arrastar o controle de `Step` para conferir a sequência. No
-  modo **Custom**, clique nos slices para montar a sequência.
+- **Canvas** — desenha os polígonos reais dos slices, destaca os ativos no passo
+  atual e permite alternar a sequência pelas abas. No modo **Custom**, clique
+  nos slices para montar a sequência.
+- **Transporte** — play/pause (`Espaço`), passo anterior/seguinte (setas), troca
+  de sequência, reset, slider contínuo de `Step` e botões de passo clicáveis.
 - **Resultado** — log com contagem de slices/resolução/passos e status da última
   geração.
 
 As preferências ficam em `%APPDATA%\SliceChaser\studio.ini` (caminho de saída,
-modo, grade, flip e passos do modo Custom). O CLI e o Studio compartilham a
+modo, grade, flip e passos do modo Custom). O CLI e o sHUNTER compartilham a
 mesma implementação em `src/ChaserCommon/ChaserBuild.cpp`, então o XML gerado é
 idêntico.
 
@@ -101,7 +104,7 @@ idêntico.
 | `mirror` | linhas alternando a direção (serpentina) |
 | `shuffle` | um slice por passo, ordem determinística |
 | `fill` | todos os slices em um único passo |
-| `custom` | os slices escolhidos na prévia, na ordem dos cliques |
+| `custom` | os slices escolhidos no canvas, na ordem dos cliques |
 | `manual` | um passo por linha de um arquivo texto |
 
 `--all-modes` grava `rows`, `cols`, `diag`, `mirror`, `shuffle` e `fill` no
@@ -109,7 +112,7 @@ mesmo XML (até 16 sequências).
 
 ### Custom
 
-Clique no chip **Custom** e depois clique nos slices da prévia, na ordem em que
+Clique no chip **Custom** e depois clique nos slices do canvas, na ordem em que
 o chase deve acontecer. Cada clique cria um passo com aquele slice; clicar de
 novo no mesmo slice remove o passo. O botão **Limpar** apaga a seleção.
 
@@ -117,7 +120,7 @@ Para deixar o efeito fixo em um único slice, basta clicar só nele: a sequênci
 Custom terá um passo com esse slice e ficará sempre ativo.
 
 Os passos escolhidos são gravados em `studio.ini` e sobrevivem ao reinício do
-Studio. Eles usam o `uniqueId` do slice, então continuam válidos enquanto o
+sHUNTER. Eles usam o `uniqueId` do slice, então continuam válidos enquanto o
 Advanced Output mantiver os mesmos IDs.
 
 ### Grade forçada
@@ -245,7 +248,7 @@ $env:SLICECHASER_XML = "C:\temp\chaser.xml"
 .\scripts\build.ps1 -Plugin Chaser
 ```
 
-Isso compila `Chaser.dll`, `ChaserGen.exe` e `ChaserStudio.exe`, roda os testes
+Isso compila `Chaser.dll`, `ChaserGen.exe` e `sHunter.exe`, roda os testes
 do gerador e o harness OpenGL com os fixtures de `tests/chaser-fixtures`.
 
 Instalar no Resolume:

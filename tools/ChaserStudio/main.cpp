@@ -1,4 +1,4 @@
-// Slice Chaser Studio - native Windows front end for the chaser generator.
+// sHUNTER - native Windows front end for the chaser generator.
 //
 // The CLI (ChaserGen.exe) remains available for scripts. This app exposes the
 // same ChaserCommon pipeline with a Direct2D interface.

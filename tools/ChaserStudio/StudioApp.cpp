@@ -17,8 +17,8 @@
 
 namespace
 {
-constexpr wchar_t kWindowClass[] = L"ChaserStudioWindow";
-constexpr wchar_t kWindowTitle[] = L"Slice Chaser Studio";
+constexpr wchar_t kWindowClass[] = L"sHunterWindow";
+constexpr wchar_t kWindowTitle[] = L"sHUNTER";
 constexpr int kIconId = 101;
 
 int parseInt( const std::string& value, int fallback )
@@ -94,7 +94,7 @@ bool StudioApp::Create( HINSTANCE instance, int showCommand, const std::wstring&
 	wc.lpszClassName = kWindowClass;
 	RegisterClassExW( &wc );
 
-	RECT rect = { 0, 0, 1240, 900 };
+	RECT rect = { 0, 0, 1280, 840 };
 	AdjustWindowRectEx( &rect, WS_OVERLAPPEDWINDOW, FALSE, 0 );
 	const int width = rect.right - rect.left;
 	const int height = rect.bottom - rect.top;
@@ -120,11 +120,11 @@ bool StudioApp::Create( HINSTANCE instance, int showCommand, const std::wstring&
 	DwmSetWindowAttribute( m_hwnd, 33 /*DWMWA_WINDOW_CORNER_PREFERENCE*/, &corner, sizeof( corner ) );
 
 	// Blend the title bar with the app background and keep the title readable.
-	const COLORREF caption = RGB( 9, 10, 15 );
+	const COLORREF caption = RGB( 10, 21, 33 );
 	DwmSetWindowAttribute( m_hwnd, 35 /*DWMWA_CAPTION_COLOR*/, &caption, sizeof( caption ) );
-	const COLORREF titleText = RGB( 243, 245, 250 );
+	const COLORREF titleText = RGB( 234, 243, 250 );
 	DwmSetWindowAttribute( m_hwnd, 36 /*DWMWA_TEXT_COLOR*/, &titleText, sizeof( titleText ) );
-	const COLORREF border = RGB( 9, 10, 15 );
+	const COLORREF border = RGB( 10, 21, 33 );
 	DwmSetWindowAttribute( m_hwnd, 34 /*DWMWA_BORDER_COLOR*/, &border, sizeof( border ) );
 
 	DragAcceptFiles( m_hwnd, TRUE );
@@ -165,7 +165,7 @@ bool StudioApp::Create( HINSTANCE instance, int showCommand, const std::wstring&
 		}
 		else
 		{
-			Log( L"Bem-vindo ao Slice Chaser Studio", 4 );
+			Log( L"Bem-vindo ao sHUNTER", 4 );
 			Log( L"Nenhum Advanced Output encontrado automaticamente.", 3 );
 			Log( L"Clique em Detectar, escolha um arquivo ou arraste um .xml.", 3 );
 			SetStatus( L"Aguardando XML", Status::Info );
@@ -254,16 +254,19 @@ void StudioApp::CreateTextFormats()
 		return format;
 	};
 
-	m_fmtBrand = make( 28.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, L"Segoe UI Variable Display", DWRITE_TEXT_ALIGNMENT_LEADING );
+	m_fmtBrand = make( 26.0f, DWRITE_FONT_WEIGHT_BOLD, L"Segoe UI Variable Display", DWRITE_TEXT_ALIGNMENT_LEADING );
 	m_fmtSub = make( 13.0f, DWRITE_FONT_WEIGHT_NORMAL, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_LEADING );
+	m_fmtNav = make( 13.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_LEADING );
 	m_fmtCard = make( 11.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_LEADING );
-	m_fmtBody = make( 13.5f, DWRITE_FONT_WEIGHT_NORMAL, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_LEADING );
+	m_fmtBody = make( 13.0f, DWRITE_FONT_WEIGHT_NORMAL, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_LEADING );
 	m_fmtSmall = make( 12.0f, DWRITE_FONT_WEIGHT_NORMAL, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_LEADING );
 	m_fmtTiny = make( 11.0f, DWRITE_FONT_WEIGHT_NORMAL, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_LEADING );
-	m_fmtButton = make( 14.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_CENTER );
+	m_fmtButton = make( 13.5f, DWRITE_FONT_WEIGHT_SEMI_BOLD, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_CENTER );
 	m_fmtButtonSmall = make( 12.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_CENTER );
-	m_fmtChip = make( 12.5f, DWRITE_FONT_WEIGHT_SEMI_BOLD, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_CENTER );
-	m_fmtMono = make( 11.5f, DWRITE_FONT_WEIGHT_NORMAL, L"Consolas", DWRITE_TEXT_ALIGNMENT_LEADING );
+	m_fmtChip = make( 12.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_CENTER );
+	m_fmtStep = make( 11.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_CENTER );
+	m_fmtLogo = make( 19.0f, DWRITE_FONT_WEIGHT_BLACK, L"Segoe UI Variable Display", DWRITE_TEXT_ALIGNMENT_LEADING );
+	m_fmtMono = make( 11.0f, DWRITE_FONT_WEIGHT_NORMAL, L"Consolas", DWRITE_TEXT_ALIGNMENT_LEADING );
 	if( !m_fmtMono )
 		m_fmtMono = make( 11.5f, DWRITE_FONT_WEIGHT_NORMAL, L"Courier New", DWRITE_TEXT_ALIGNMENT_LEADING );
 
@@ -286,90 +289,135 @@ void StudioApp::UpdateLayout()
 	if( m_width < 200.0f || m_height < 200.0f )
 		return;
 
-	const float margin = 28.0f;
-	const float leftWidth = std::clamp( m_width * 0.555f, 520.0f, 690.0f );
-	const float rightX = margin + leftWidth + 20.0f;
-	const float rightRight = m_width - margin;
+	const float topHeight = 60.0f;
+	const float sideWidth = std::clamp( m_width * 0.20f, 232.0f, 268.0f );
+	const float transportHeight = 118.0f;
 
-	m_originCard = { margin, 96.0f, margin + leftWidth, 276.0f };
-	m_sequenceCard = { margin, 292.0f, margin + leftWidth, 560.0f };
-	m_outputCard = { margin, 576.0f, margin + leftWidth, 676.0f };
-	m_generateButton = { margin, 692.0f, margin + leftWidth, 748.0f };
-	m_previewCard = { rightX, 96.0f, rightRight, 516.0f };
-	m_logCard = { rightX, 532.0f, rightRight, m_height - 28.0f };
-	m_tipCard = ( m_height >= 850.0f )
-		? RectF{ margin, 764.0f, margin + leftWidth, m_height - 28.0f }
-		: RectF{};
+	m_topBar = { 0.0f, 0.0f, m_width, topHeight };
+	m_sideBar = { 0.0f, topHeight, sideWidth, m_height - transportHeight };
+	m_canvas = { sideWidth, topHeight, m_width, m_height - transportHeight };
+	m_transport = { 0.0f, m_height - transportHeight, m_width, m_height };
 
-	const float innerLeft = m_originCard.l + 20.0f;
-	const float innerRight = m_originCard.r - 20.0f;
-	m_pathBox = { innerLeft, m_originCard.t + 42.0f, innerRight, m_originCard.t + 86.0f };
-	m_detectButton = { innerLeft, m_originCard.t + 96.0f, innerLeft + 116.0f, m_originCard.t + 132.0f };
-	m_browseButton = { m_detectButton.r + 8.0f, m_detectButton.t, m_detectButton.r + 172.0f, m_detectButton.b };
-
-	const float sequenceLeft = m_sequenceCard.l + 20.0f;
-	const float sequenceRight = m_sequenceCard.r - 20.0f;
-	const float sequenceWidth = sequenceRight - sequenceLeft;
-	const float gap = 8.0f;
-	const float chipWidth = ( sequenceWidth - gap * 3.0f ) / 4.0f;
-	const float chipHeight = 36.0f;
-	const char* ids[ 8 ] = { "rows", "cols", "diag", "mirror", "shuffle", "fill", "custom", "all" };
-	const wchar_t* labels[ 8 ] = { L"Rows", L"Cols", L"Diag", L"Mirror", L"Shuffle", L"Fill", L"Custom", L"Todas" };
-
-	m_chips.clear();
-	for( int i = 0; i < 8; ++i )
+	const float pad = 16.0f;
+	m_navArea = { 10.0f, m_topBar.b + 16.0f, sideWidth - 10.0f, m_topBar.b + 16.0f + 4.0f * 38.0f };
+	m_navRects.clear();
+	for( int i = 0; i < 4; ++i )
 	{
-		const int row = i / 4;
-		const int column = i % 4;
-		Chip chip;
-		chip.id = ids[ i ];
-		chip.label = labels[ i ];
-		chip.rect = { sequenceLeft + column * ( chipWidth + gap ),
-					  m_sequenceCard.t + 44.0f + row * 44.0f,
-					  sequenceLeft + column * ( chipWidth + gap ) + chipWidth,
-					  m_sequenceCard.t + 44.0f + row * 44.0f + chipHeight };
-		m_chips.push_back( chip );
+		const float y = m_navArea.t + i * 38.0f;
+		m_navRects.push_back( { m_navArea.l, y, m_navArea.r, y + 32.0f } );
 	}
 
-	m_gridBox = { sequenceLeft, m_sequenceCard.t + 164.0f, sequenceLeft + 150.0f, m_sequenceCard.t + 200.0f };
-	m_manualButton = { sequenceLeft + 158.0f, m_gridBox.t, sequenceLeft + 308.0f, m_gridBox.b };
-	m_clearButton = { sequenceLeft + 316.0f, m_gridBox.t, sequenceLeft + 396.0f, m_gridBox.b };
-	m_flipRow = { sequenceLeft, m_sequenceCard.t + 216.0f, sequenceRight, m_sequenceCard.t + 246.0f };
-	m_flipSwitch = { m_flipRow.r - 44.0f, m_flipRow.t + 11.0f, m_flipRow.r, m_flipRow.t + 33.0f };
+	const float footerHeight = 62.0f;
+	m_footerArea = { 0.0f, m_sideBar.b - footerHeight, sideWidth, m_sideBar.b };
+	m_generateButton = { pad, m_footerArea.t - 58.0f, sideWidth - pad, m_footerArea.t - 12.0f };
+	m_panelArea = { pad, m_navArea.b + 18.0f, sideWidth - pad, m_generateButton.t - 16.0f };
 
-	m_openFolderButton = { m_outputCard.r - 20.0f - 96.0f, m_outputCard.t + 40.0f,
-						   m_outputCard.r - 20.0f, m_outputCard.t + 76.0f };
-	m_changeOutputButton = { m_openFolderButton.l - 8.0f - 76.0f, m_outputCard.t + 40.0f,
-							 m_openFolderButton.l - 8.0f, m_outputCard.t + 76.0f };
-	m_outputPathBox = { m_outputCard.l + 20.0f, m_outputCard.t + 40.0f,
-						m_changeOutputButton.l - 10.0f, m_outputCard.t + 76.0f };
+	// Origin panel.
+	m_pathBox = { m_panelArea.l, m_panelArea.t + 18.0f, m_panelArea.r, m_panelArea.t + 70.0f };
+	const float halfWidth = ( m_panelArea.w() - 8.0f ) * 0.5f;
+	m_detectButton = { m_panelArea.l, m_pathBox.b + 10.0f, m_panelArea.l + halfWidth, m_pathBox.b + 46.0f };
+	m_browseButton = { m_panelArea.l + halfWidth + 8.0f, m_detectButton.t, m_panelArea.r, m_detectButton.b };
 
-	m_previewArea = { m_previewCard.l + 20.0f, m_previewCard.t + 80.0f,
-					  m_previewCard.r - 20.0f, m_previewCard.t + 330.0f };
-	m_slider = { m_previewCard.l + 20.0f, m_previewCard.t + 356.0f,
-				 m_previewCard.r - 20.0f, m_previewCard.t + 372.0f };
-	m_logArea = { m_logCard.l + 20.0f, m_logCard.t + 44.0f,
-				  m_logCard.r - 20.0f, m_logCard.b - 16.0f };
+	// Sequences panel.
+	m_chips.clear();
+	{
+		const float gap = 5.0f;
+		const float chipWidth = ( m_panelArea.w() - gap ) * 0.5f;
+		const float chipHeight = 28.0f;
+		const char* ids[ 8 ] = { "rows", "cols", "diag", "mirror", "shuffle", "fill", "custom", "all" };
+		const wchar_t* labels[ 8 ] = { L"Rows", L"Cols", L"Diag", L"Mirror", L"Shuffle", L"Fill", L"Custom", L"Todas" };
+		for( int i = 0; i < 8; ++i )
+		{
+			const int row = i / 2;
+			const int column = i % 2;
+			Chip chip;
+			chip.id = ids[ i ];
+			chip.label = labels[ i ];
+			chip.rect = { m_panelArea.l + column * ( chipWidth + gap ),
+						  m_panelArea.t + 18.0f + row * ( chipHeight + gap ),
+						  m_panelArea.l + column * ( chipWidth + gap ) + chipWidth,
+						  m_panelArea.t + 18.0f + row * ( chipHeight + gap ) + chipHeight };
+			m_chips.push_back( chip );
+		}
+	}
+
+	const float afterChips = m_panelArea.t + 18.0f + 4.0f * ( 28.0f + 5.0f );
+	m_gridBox = { m_panelArea.l, afterChips + 20.0f, m_panelArea.r, afterChips + 56.0f };
+	m_manualButton = { m_panelArea.l, m_gridBox.b + 8.0f, m_panelArea.l + halfWidth, m_gridBox.b + 40.0f };
+	m_clearButton = { m_panelArea.l + halfWidth + 8.0f, m_manualButton.t, m_panelArea.r, m_manualButton.b };
+	m_flipRow = { m_panelArea.l, m_manualButton.b + 16.0f, m_panelArea.r, m_manualButton.b + 44.0f };
+	m_flipSwitch = { m_flipRow.r - 42.0f, m_flipRow.t + 7.0f, m_flipRow.r, m_flipRow.t + 29.0f };
+
+	// Output panel.
+	m_outputPathBox = { m_panelArea.l, m_panelArea.t + 18.0f, m_panelArea.r, m_panelArea.t + 82.0f };
+	m_changeOutputButton = { m_panelArea.l, m_outputPathBox.b + 10.0f, m_panelArea.l + halfWidth, m_outputPathBox.b + 46.0f };
+	m_openFolderButton = { m_panelArea.l + halfWidth + 8.0f, m_changeOutputButton.t, m_panelArea.r, m_changeOutputButton.b };
+
+	// Log panel.
+	m_logArea = { m_panelArea.l, m_panelArea.t + 56.0f, m_panelArea.r, m_panelArea.b };
+
+	// Canvas: tabs at the top, composition below.
+	m_previewArea = { m_canvas.l + 28.0f, m_canvas.t + 58.0f, m_canvas.r - 28.0f, m_canvas.b - 22.0f };
+
+	// Transport.
+	const float controlsY = m_transport.t + 16.0f;
+	m_prevButton = { 24.0f, controlsY + 2.0f, 66.0f, controlsY + 34.0f };
+	m_playButton = { 74.0f, controlsY - 3.0f, 122.0f, controlsY + 45.0f };
+	m_nextButton = { 130.0f, controlsY + 2.0f, 172.0f, controlsY + 34.0f };
+	m_loopChip = { 186.0f, controlsY + 4.0f, 252.0f, controlsY + 32.0f };
+	m_prevSeqButton = { 264.0f, controlsY + 2.0f, 290.0f, controlsY + 34.0f };
+	m_nextSeqButton = { 294.0f, controlsY + 2.0f, 320.0f, controlsY + 34.0f };
+	m_resetButton = { 328.0f, controlsY + 2.0f, 354.0f, controlsY + 34.0f };
+	m_seqNamePill = { 366.0f, controlsY + 4.0f, 586.0f, controlsY + 32.0f };
+	m_track = { 24.0f, m_transport.t + 64.0f, m_width - 24.0f, m_transport.t + 68.0f };
+
+	// Top bar pills.
+	const std::wstring version = L"v0.3.0";
+	const float versionWidth = TextWidth( version, m_fmtTiny.Get() ) + 30.0f;
+	m_versionPill = { m_width - 22.0f - versionWidth, 18.0f, m_width - 22.0f, 42.0f };
+	const float statusWidth = std::min( 250.0f, TextWidth( m_statusText, m_fmtTiny.Get() ) + 40.0f );
+	m_statusPill = { m_versionPill.l - 10.0f - statusWidth, 18.0f, m_versionPill.l - 10.0f, 42.0f };
 
 	RecomputeTabs();
+	RecomputeStepButtons();
 }
 
 void StudioApp::RecomputeTabs()
 {
 	m_tabRects.clear();
-	if( m_previewCard.w() <= 0.0f || !m_fmtTiny )
+	if( !m_fmtTiny || m_canvas.w() <= 0.0f )
 		return;
 
-	float x = m_previewCard.l + 20.0f;
-	const float y = m_previewCard.t + 42.0f;
+	float x = m_canvas.l + 28.0f;
+	const float y = m_canvas.t + 20.0f;
 	for( const auto& sequence : m_build.data.sequences )
 	{
 		const std::wstring name = Widen( sequence.name );
-		const float width = TextWidth( name, m_fmtTiny.Get() ) + 24.0f;
-		if( x + width > m_previewCard.r - 20.0f )
+		const float width = TextWidth( name, m_fmtTiny.Get() ) + 22.0f;
+		if( x + width > m_canvas.r - 28.0f )
 			break;
 		m_tabRects.push_back( { x, y, x + width, y + 26.0f } );
 		x += width + 6.0f;
+	}
+}
+
+void StudioApp::RecomputeStepButtons()
+{
+	m_stepButtons.clear();
+	const int count = CurrentStepCount();
+	if( count <= 0 || m_track.w() <= 0.0f )
+		return;
+
+	const float gap = count > 40 ? 2.0f : ( count > 16 ? 3.0f : 4.0f );
+	float width = ( m_track.w() - gap * ( count - 1 ) ) / static_cast< float >( count );
+	width = std::max( 6.0f, width );
+
+	float x = m_track.l;
+	const float y = m_transport.t + 78.0f;
+	for( int i = 0; i < count; ++i )
+	{
+		m_stepButtons.push_back( { x, y, x + width, y + 30.0f } );
+		x += width + gap;
 	}
 }
 
@@ -438,6 +486,11 @@ void StudioApp::LoadConfig()
 			m_options.gridRows = parseInt( value, 0 );
 		else if( key == "gridCols" )
 			m_options.gridCols = parseInt( value, 0 );
+		else if( key == "panel" )
+		{
+			const int panel = parseInt( value, 1 );
+			m_panel = static_cast< Panel >( std::clamp( panel, 0, 3 ) );
+		}
 		else if( key == "custom" )
 		{
 			m_options.customSteps.clear();
@@ -479,6 +532,7 @@ void StudioApp::SaveConfig()
 	file << "flip=" << ( m_options.flipY ? "1" : "0" ) << "\n";
 	file << "gridRows=" << m_options.gridRows << "\n";
 	file << "gridCols=" << m_options.gridCols << "\n";
+	file << "panel=" << static_cast< int >( m_panel ) << "\n";
 	file << "custom=";
 	for( size_t step = 0; step < m_options.customSteps.size(); ++step )
 	{
@@ -503,12 +557,22 @@ void StudioApp::Log( const std::wstring& text, int kind )
 	if( m_log.size() > 200 )
 		m_log.erase( m_log.begin() );
 	m_logScroll = 0;
+	if( m_panel == Panel::Log && m_hwnd )
+		InvalidateRect( m_hwnd, nullptr, FALSE );
 }
 
 void StudioApp::SetStatus( const std::wstring& text, Status status )
 {
 	m_statusText = text;
 	m_status = status;
+
+	if( m_versionPill.w() > 0.0f )
+	{
+		const float statusWidth = std::min( 250.0f, TextWidth( m_statusText, m_fmtTiny.Get() ) + 40.0f );
+		m_statusPill = { m_versionPill.l - 10.0f - statusWidth, 18.0f, m_versionPill.l - 10.0f, 42.0f };
+	}
+	if( m_hwnd )
+		InvalidateRect( m_hwnd, nullptr, FALSE );
 }
 
 void StudioApp::AutoDetect()
@@ -652,6 +716,8 @@ void StudioApp::Rebuild()
 	if( !m_hasArena )
 	{
 		m_build = chaser::BuildResult();
+		RecomputeTabs();
+		RecomputeStepButtons();
 		return;
 	}
 
@@ -659,6 +725,7 @@ void StudioApp::Rebuild()
 	if( m_previewSeq >= static_cast< int >( m_build.data.sequences.size() ) )
 		m_previewSeq = 0;
 	RecomputeTabs();
+	RecomputeStepButtons();
 }
 
 void StudioApp::ApplyOptions()
@@ -809,6 +876,7 @@ void StudioApp::Generate()
 		Log( Widen( warning ), 4 );
 
 	SetStatus( L"Gerado", Status::Ok );
+	m_panel = Panel::Log;
 	SaveConfig();
 	InvalidateRect( m_hwnd, nullptr, FALSE );
 }
@@ -861,8 +929,58 @@ int StudioApp::CurrentStepIndex() const
 
 void StudioApp::SetStepFromX( float x )
 {
-	const float width = std::max( 1.0f, m_slider.w() );
-	m_step = std::clamp( ( x - m_slider.l ) / width, 0.0f, 0.9999f );
+	const float width = std::max( 1.0f, m_track.w() );
+	m_step = std::clamp( ( x - m_track.l ) / width, 0.0f, 0.9999f );
+	InvalidateRect( m_hwnd, nullptr, FALSE );
+}
+
+void StudioApp::SetPanel( Panel panel )
+{
+	if( m_panel == panel )
+		return;
+	m_panel = panel;
+	if( m_panel != Panel::Sequences )
+		m_gridFocused = false;
+	InvalidateRect( m_hwnd, nullptr, FALSE );
+}
+
+void StudioApp::TogglePlayback()
+{
+	if( CurrentStepCount() <= 0 )
+		return;
+
+	m_playing = !m_playing;
+	if( m_playing )
+	{
+		m_lastTick = GetTickCount64();
+		SetTimer( m_hwnd, 1, 16, nullptr );
+	}
+	else
+	{
+		KillTimer( m_hwnd, 1 );
+	}
+	InvalidateRect( m_hwnd, nullptr, FALSE );
+}
+
+void StudioApp::StepBy( int delta )
+{
+	const int count = CurrentStepCount();
+	if( count <= 0 )
+		return;
+
+	int index = CurrentStepIndex() + delta;
+	index = ( index % count + count ) % count;
+	SelectStep( index );
+}
+
+void StudioApp::SelectStep( int index )
+{
+	const int count = CurrentStepCount();
+	if( count <= 0 )
+		return;
+
+	index = std::clamp( index, 0, count - 1 );
+	m_step = ( static_cast< float >( index ) + 0.5f ) / static_cast< float >( count );
 	InvalidateRect( m_hwnd, nullptr, FALSE );
 }
 

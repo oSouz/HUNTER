@@ -22,9 +22,9 @@ elemento de chase e anima os passos pelo parâmetro `Step` (BPM Sync, Timeline,
 FFT ou MIDI). Não é uma grade genérica: usa os polígonos reais dos slices.
 
 ```powershell
-.\scripts\build.ps1 -Plugin Chaser      # compila DLL + Studio + CLI + testes
+.\scripts\build.ps1 -Plugin Chaser      # compila DLL + sHUNTER + CLI + testes
 .\scripts\install.ps1 -Plugin Chaser    # copia o DLL para o Resolume
-.\dist\Release\ChaserStudio.exe         # app com interface gráfica
+.\dist\Release\sHunter.exe              # app com interface gráfica
 .\dist\Release\ChaserGen.exe --all-modes
 ```
 
@@ -32,21 +32,25 @@ O gerador grava `%USERPROFILE%\Documents\SliceChaser\chaser.xml`; o plugin lê
 esse arquivo e recarrega quando ele muda (ou pelo trigger `Reload`). O parâmetro
 `Slice` (`0` = todos, `1..N` = um slice) prende cada instância a um slice.
 
-### Slice Chaser Studio
+### sHUNTER
 
-`ChaserStudio.exe` é a interface gráfica do gerador (Win32 + Direct2D, sem
-dependências externas). Ela carrega o Advanced Output, mostra os slices reais,
-permite alternar entre as sequências, arrastar o `Step` e pré-visualizar cada
-passo antes de gerar o `chaser.xml`.
+`sHunter.exe` é a interface gráfica do gerador (Win32 + Direct2D, sem
+dependências externas). O visual de estúdio traz barra superior, menu lateral,
+canvas grande com os slices reais e transporte com passos na parte inferior.
+Ela carrega o Advanced Output, permite alternar entre as sequências, navegar
+pelos passos e pré-visualizar cada chase antes de gerar o `chaser.xml`.
+O antigo `ChaserStudio.exe` agora se chama `sHunter.exe`.
 
-![Slice Chaser Studio](docs/studio.png)
+![sHUNTER](docs/studio.png)
 
 - **Detectar** procura o preset ativo do Resolume automaticamente.
 - **Escolher arquivo** ou arrastar um `.xml` para a janela também funciona.
 - **Grade** aceita `auto`, um número (`4` = 4×4) ou `3x2`.
 - **Todas** gera as 6 sequências (Rows, Cols, Diag, Mirror, Shuffle, Fill) no
-  mesmo arquivo; **Custom** permite clicar nos slices da prévia para montar a
+  mesmo arquivo; **Custom** permite clicar nos slices do canvas para montar a
   ordem do chase; **Manual (.txt)** carrega um arquivo com os IDs dos slices.
+- O transporte inferior toca a sequência, avança/volta passos e permite clicar
+  em qualquer passo; o nome da sequência e o `Step` ficam sempre visíveis.
 - O caminho de saída fica em `%APPDATA%\SliceChaser\studio.ini` e pode ser
   trocado pelo botão **Alterar**.
 
@@ -80,7 +84,7 @@ Advanced Output:
 
 Cada plugin expõe `Slice` (`0` = todos, `1..N` = só aquele slice) e os plugins
 de sequência usam o `Sequence`/`Step` do `chaser.xml`. Para montar a ordem
-manualmente, use o modo **Custom** do `ChaserStudio.exe`.
+manualmente, use o modo **Custom** do `sHunter.exe`.
 
 - Documentação: [docs/slice-suite.md](docs/slice-suite.md)
 
@@ -129,20 +133,20 @@ Pelo Visual Studio:
 
 ```
 build/RGBSplitGlitch.sln   →   configuração Release | x64   →   Build
-build/Chaser.sln           →   Chaser + Studio + ChaserGen + Slice Suite
+build/Chaser.sln           →   Chaser + sHUNTER + ChaserGen + Slice Suite
 ```
 
 Ou por linha de comando (compila, roda o harness de testes e mostra o resultado):
 
 ```powershell
 .\scripts\build.ps1                     # RGBSplitGlitch
-.\scripts\build.ps1 -Plugin Chaser      # Slice Chaser + Studio + ChaserGen
+.\scripts\build.ps1 -Plugin Chaser      # Slice Chaser + sHUNTER + ChaserGen
 .\scripts\build.ps1 -Plugin SliceSuite  # os nove plugins complementares
 .\scripts\build.ps1 -All                # tudo
 ```
 
 Saída: `dist\Release\RGBSplitGlitch.dll`, `dist\Release\Chaser.dll`,
-`dist\Release\ChaserGen.exe`, `dist\Release\ChaserStudio.exe` e os DLLs
+`dist\Release\ChaserGen.exe`, `dist\Release\sHunter.exe` e os DLLs
 `SliceMask`, `SliceSampler`, `SliceOutliner`, `SliceWiper`, `SliceBumper`,
 `SliceRandom`, `SliceTiler`, `SliceDelayer` e `SliceLightning`
 (+ `.pdb` para depuração).
@@ -202,7 +206,7 @@ Todos os parâmetros são mapeáveis por MIDI/OSC e entram em presets automatica
 ├─ src/SliceCommon/           runtime compartilhado da suíte (XML, máscara, opacidade)
 ├─ src/Plugins/               Mask, Sampler, Outliner, Wiper, Bumper, Random, Tiler, Delayer, Lightning
 ├─ tools/ChaserGen/           CLI que gera o chaser.xml
-├─ tools/ChaserStudio/        app Windows (Direct2D) do gerador
+├─ tools/ChaserStudio/        código do sHUNTER (app Windows Direct2D)
 ├─ build/                     projetos e solution do Visual Studio
 ├─ tests/harness/             host FFGL mínimo: valida shader e pixels
 ├─ tests/chaser-fixtures/     Advanced Output e chaser.xml sintéticos

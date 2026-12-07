@@ -1,6 +1,6 @@
 # Gera um zip em dist\ com o plugin, ferramentas e documentação.
 # Uso:  .\scripts\package.ps1                    (RGBSplitGlitch)
-#       .\scripts\package.ps1 -Plugin Chaser     (Chaser + ChaserGen + ChaserStudio)
+#       .\scripts\package.ps1 -Plugin Chaser     (Chaser + ChaserGen + sHUNTER)
 #       .\scripts\package.ps1 -Plugin SliceSuite (os nove DLLs da suíte)
 
 param(
@@ -22,12 +22,12 @@ switch ($Plugin) {
 		)
 	}
 	'Chaser' {
-		$version = '0.2.0'
-		$zipName = "SliceChaser-v$version-win64.zip"
+		$version = '0.3.0'
+		$zipName = "sHunter-v$version-win64.zip"
 		$payload = @(
 			'@dist\Release\Chaser.dll',
 			'@dist\Release\ChaserGen.exe',
-			'@dist\Release\ChaserStudio.exe',
+			'@dist\Release\sHunter.exe',
 			'@README.md',
 			'@LICENSE',
 			'@docs\chaser.md',
