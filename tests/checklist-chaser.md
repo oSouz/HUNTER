@@ -15,6 +15,10 @@ Execute depois de instalar `Chaser.dll` e gerar o `chaser.xml`.
 - [ ] **Detectar** encontra o preset ativo do Resolume.
 - [ ] Arrastar um `.xml` para a janela carrega os slices.
 - [ ] Os chips de sequência alternam a prévia; **Todas** mostra as 6 abas.
+- [ ] O chip **Custom** monta a ordem clicando nos slices da prévia (cada clique
+      vira um passo, com o número da ordem no slice).
+- [ ] Clicar de novo no mesmo slice remove o passo; **Limpar** apaga a seleção.
+- [ ] A sequência Custom sobrevive a fechar e reabrir o Studio.
 - [ ] A prévia desenha os polígonos reais e destaca o passo certo.
 - [ ] Arrastar o controle de `Step` percorre os passos sem travar.
 - [ ] **Inverter Y** muda a orientação da prévia e do XML.
@@ -40,6 +44,9 @@ Execute depois de instalar `Chaser.dll` e gerar o `chaser.xml`.
 - [ ] `Step` no fim (1.0) mostra o último passo, não um passo vazio.
 - [ ] Um passo vazio no XML apaga a tela (blackout).
 - [ ] `Sequence` mostra o nome correto no display do Resolume.
+- [ ] `Slice = 0` mostra todos os slices da sequência.
+- [ ] `Slice = 1..N` mostra só aquele slice; o display mostra o nome dele.
+- [ ] Duas instâncias com `Slice` diferentes no mesmo XML não se atrapalham.
 
 ## Scaling
 

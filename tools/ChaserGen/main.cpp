@@ -176,6 +176,16 @@ int runSelfTest( const std::filesystem::path& fixtures )
 	const auto fill = chaser::buildSequence( arena, "fill", options, warnings );
 	check( fill.steps.size() == 1 && fill.steps[ 0 ].sliceIds.size() == 4, "fill == 1 step of 4" );
 
+	chaser::BuildOptions customOptions;
+	customOptions.customSteps = {
+		{ arena.slices[ 2 ].uniqueId },
+		{ arena.slices[ 0 ].uniqueId, arena.slices[ 1 ].uniqueId }
+	};
+	const auto custom = chaser::buildSequence( arena, "custom", customOptions, warnings );
+	check( custom.steps.size() == 2 && custom.steps[ 0 ].sliceIds.size() == 1 &&
+			   custom.steps[ 1 ].sliceIds.size() == 2,
+		   "custom == 2 chosen steps" );
+
 	const auto mirror = chaser::buildSequence( arena, "mirror", options, warnings );
 	check( mirror.steps.size() == 2, "mirror == 2 steps" );
 

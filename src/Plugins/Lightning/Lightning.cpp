@@ -7,6 +7,10 @@ using namespace ffglqs;
 static const char _fragmentShaderCode[] = R"(
 uniform float uStrikeAge;
 uniform float uSeed;
+uniform sampler2D sliceIdTex;
+uniform sampler2D sliceMaskTex;
+uniform sampler2D sliceOpacityTex;
+uniform float uHasData;
 
 float hash21( vec2 p )
 {
@@ -102,7 +106,27 @@ void main()
 	float fade = exp( -age * ( 0.5 + Fade_Out * 6.0 ) );
 	intensity *= fade;
 
-	vec3 color = vec3( Red, Green, Blue ) * intensity;
+	float mask = 1.0;
+	if( uHasData > 0.5 )
+	{
+		vec2 mapUV = vec2( i_uv.x, 1.0 - i_uv.y );
+		float idf  = texture( sliceIdTex, mapUV ).r;
+		int id     = int( floor( idf + 0.5 ) );
+		if( id <= 0 )
+		{
+			fragColor = vec4( 0.0 );
+			return;
+		}
+		mask = texture( sliceMaskTex, mapUV ).r;
+		mask *= texelFetch( sliceOpacityTex, ivec2( id - 1, 0 ), 0 ).r;
+		if( mask <= 0.001 )
+		{
+			fragColor = vec4( 0.0 );
+			return;
+		}
+	}
+
+	vec3 color = vec3( Red, Green, Blue ) * intensity * mask;
 	fragColor = vec4( color, 1.0 );
 }
 )";

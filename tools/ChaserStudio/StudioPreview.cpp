@@ -123,6 +123,31 @@ void StudioApp::DrawPreviewCard()
 				m_fmtTiny.Get(), PCol::muted );
 }
 
+RectF StudioApp::PreviewComposition() const
+{
+	if( !m_hasArena || m_build.data.slices.empty() )
+		return {};
+
+	const float compositionWidth = static_cast< float >( std::max( 1, m_build.data.width ) );
+	const float compositionHeight = static_cast< float >( std::max( 1, m_build.data.height ) );
+	const float aspect = compositionWidth / compositionHeight;
+
+	const float availableWidth = m_previewArea.w() - 24.0f;
+	const float availableHeight = m_previewArea.h() - 24.0f;
+	float width = availableWidth;
+	float height = width / aspect;
+	if( height > availableHeight )
+	{
+		height = availableHeight;
+		width = height * aspect;
+	}
+
+	return { m_previewArea.l + ( m_previewArea.w() - width ) * 0.5f,
+			 m_previewArea.t + ( m_previewArea.h() - height ) * 0.5f,
+			 m_previewArea.l + ( m_previewArea.w() - width ) * 0.5f + width,
+			 m_previewArea.t + ( m_previewArea.h() - height ) * 0.5f + height };
+}
+
 void StudioApp::DrawSlicePreview( const RectF& area )
 {
 	FillRound( area, 12.0f, PCol::bg );
@@ -140,24 +165,7 @@ void StudioApp::DrawSlicePreview( const RectF& area )
 		return;
 	}
 
-	const float compositionWidth = static_cast< float >( std::max( 1, m_build.data.width ) );
-	const float compositionHeight = static_cast< float >( std::max( 1, m_build.data.height ) );
-	const float aspect = compositionWidth / compositionHeight;
-
-	const float availableWidth = area.w() - 24.0f;
-	const float availableHeight = area.h() - 24.0f;
-	float width = availableWidth;
-	float height = width / aspect;
-	if( height > availableHeight )
-	{
-		height = availableHeight;
-		width = height * aspect;
-	}
-
-	const RectF composition = { area.l + ( area.w() - width ) * 0.5f,
-								area.t + ( area.h() - height ) * 0.5f,
-								area.l + ( area.w() - width ) * 0.5f + width,
-								area.t + ( area.h() - height ) * 0.5f + height };
+	const RectF composition = PreviewComposition();
 
 	FillRound( composition, 4.0f, D2D1::ColorF( 0x07080C ) );
 	StrokeRound( composition, 4.0f, PCol::border );
@@ -175,6 +183,15 @@ void StudioApp::DrawSlicePreview( const RectF& area )
 		for( const auto& candidate : *active )
 			if( candidate == id )
 				return true;
+		return false;
+	};
+
+	const bool customMode = !m_options.allModes && m_options.mode == "custom";
+	auto isSelected = [ this ]( const std::string& id ) {
+		for( const auto& step : m_options.customSteps )
+			for( const auto& candidate : step )
+				if( candidate == id )
+					return true;
 		return false;
 	};
 
@@ -202,7 +219,23 @@ void StudioApp::DrawSlicePreview( const RectF& area )
 		if( !geometry )
 			continue;
 
-		const bool lit = isActive( slice.uniqueId );
+		const bool lit = isActive( slice.uniqueId ) || ( customMode && isSelected( slice.uniqueId ) );
+		const bool hovered = m_hot == Hot::Preview && m_hotSlice == slice.uniqueId;
+
+		int customOrder = 0;
+		if( customMode )
+		{
+			for( size_t s = 0; s < m_options.customSteps.size(); ++s )
+			{
+				const auto& step = m_options.customSteps[ s ];
+				if( std::find( step.begin(), step.end(), slice.uniqueId ) != step.end() )
+				{
+					customOrder = static_cast< int >( s ) + 1;
+					break;
+				}
+			}
+		}
+
 		if( lit )
 		{
 			FillRound( { minX, minY, maxX, maxY }, 3.0f, D2D1::ColorF( 0.49f, 0.42f, 1.0f, 0.10f ) );
@@ -225,6 +258,21 @@ void StudioApp::DrawSlicePreview( const RectF& area )
 			m_target->DrawGeometry( geometry.Get(), m_brush.Get(), 0.8f );
 		}
 
+		if( hovered )
+		{
+			m_brush->SetColor( D2D1::ColorF( 1.0f, 0.78f, 0.34f, 0.95f ) );
+			m_target->DrawGeometry( geometry.Get(), m_brush.Get(), 2.4f );
+		}
+
+		if( customOrder > 0 )
+		{
+			const float size = 20.0f;
+			const RectF badge = { minX + 8.0f, minY + 8.0f, minX + 8.0f + size, minY + 8.0f + size };
+			FillRound( badge, size * 0.5f, D2D1::ColorF( 0.49f, 0.42f, 1.0f, 0.88f ) );
+			DrawTextIn( std::to_wstring( customOrder ), { badge.l + 7.0f, badge.t, badge.r, badge.b },
+						m_fmtTiny.Get(), D2D1::ColorF( 0xFFFFFF ) );
+		}
+
 		if( maxX - minX > 46.0f && maxY - minY > 18.0f )
 		{
 			const std::wstring name = Widen( slice.name.empty() ? slice.uniqueId : slice.name );
@@ -235,14 +283,15 @@ void StudioApp::DrawSlicePreview( const RectF& area )
 
 	if( stepCount == 0 )
 	{
-		const float width = TextWidth( L"SEM PASSOS", m_fmtTiny.Get() ) + 24.0f;
+		const wchar_t* hint = customMode ? L"CLIQUE NOS SLICES" : L"SEM PASSOS";
+		const float width = TextWidth( hint, m_fmtTiny.Get() ) + 24.0f;
 		const RectF pill = { composition.l + ( composition.w() - width ) * 0.5f,
 							 composition.t + composition.h() * 0.5f - 12.0f,
 							 composition.l + ( composition.w() - width ) * 0.5f + width,
 							 composition.t + composition.h() * 0.5f + 12.0f };
 		FillRound( pill, 12.0f, Alpha( PCol::amber, 0.12f ) );
 		StrokeRound( pill, 12.0f, Alpha( PCol::amber, 0.45f ) );
-		DrawTextIn( L"SEM PASSOS", pill, m_fmtTiny.Get(), PCol::amber );
+		DrawTextIn( hint, pill, m_fmtTiny.Get(), PCol::amber );
 	}
 	else if( active && active->empty() )
 	{

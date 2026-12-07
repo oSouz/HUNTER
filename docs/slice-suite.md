@@ -34,6 +34,24 @@ Ou o caminho definido em `SLICECHASER_XML`. O arquivo é recarregado quando muda
 (mtime, no máximo uma vez por segundo). O gerador `ChaserGen.exe` e o
 `ChaserStudio.exe` continuam sendo a forma recomendada de criar o XML.
 
+## Seleção de slice
+
+Todos os plugins têm o parâmetro **`Slice`** como primeiro controle:
+
+| Valor | Efeito |
+|---|---|
+| `0` | Todos os slices |
+| `1..N` | Apenas o slice N, na ordem do `chaser.xml` |
+
+O display mostra `All` ou o nome do slice (`TL`, `TR`, `LED L1`…). Isso permite
+usar o mesmo `chaser.xml` em várias camadas e escolher, em cada instância, qual
+slice ela afeta. O filtro é aplicado tanto na opacidade compartilhada quanto nos
+plugins que usam texturas próprias (Bumper, Random, Mask e Lightning).
+
+Para uma sequência/chase, use o modo **Custom** do `ChaserStudio.exe`: clique
+nos slices da prévia na ordem desejada. Para deixar o efeito fixo em um slice,
+clique só nele (ou use o parâmetro `Slice` no Resolume).
+
 ## Parâmetros
 
 ### Slice Mask (`MSK1`)

@@ -7,6 +7,25 @@
 #include <cmath>
 #include <filesystem>
 
+namespace
+{
+bool pointInPolygon( float x, float y, const std::vector< chaser::Point >& polygon )
+{
+	bool inside = false;
+	for( size_t i = 0, j = polygon.size() - 1; i < polygon.size(); j = i++ )
+	{
+		const auto& a = polygon[ i ];
+		const auto& b = polygon[ j ];
+		if( ( ( a.y > y ) != ( b.y > y ) ) &&
+			( x < ( b.x - a.x ) * ( y - a.y ) / ( b.y - a.y ) + a.x ) )
+		{
+			inside = !inside;
+		}
+	}
+	return inside;
+}
+}//End anonymous namespace
+
 LRESULT CALLBACK StudioApp::WndProc( HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam )
 {
 	if( message == WM_NCCREATE )
@@ -27,11 +46,38 @@ LRESULT CALLBACK StudioApp::WndProc( HWND hwnd, UINT message, WPARAM wparam, LPA
 	return DefWindowProcW( hwnd, message, wparam, lparam );
 }
 
+bool StudioApp::SliceAt( float x, float y, std::string* id ) const
+{
+	if( !m_hasArena || m_build.data.slices.empty() || !m_previewArea.contains( x, y ) )
+		return false;
+
+	const RectF composition = PreviewComposition();
+	if( composition.w() <= 0.0f || composition.h() <= 0.0f || !composition.contains( x, y ) )
+		return false;
+
+	const float u = ( x - composition.l ) / composition.w();
+	const float v = ( y - composition.t ) / composition.h();
+
+	for( int i = static_cast< int >( m_build.data.slices.size() ) - 1; i >= 0; --i )
+	{
+		const auto& slice = m_build.data.slices[ static_cast< size_t >( i ) ];
+		const auto& shape = slice.shape();
+		if( shape.size() >= 3 && pointInPolygon( u, v, shape ) )
+		{
+			if( id )
+				*id = slice.uniqueId;
+			return true;
+		}
+	}
+	return false;
+}
+
 void StudioApp::UpdateHover( float x, float y )
 {
 	Hot hot = Hot::None;
 	int chip = -1;
 	int tab = -1;
+	std::string sliceId;
 
 	if( m_generateButton.contains( x, y ) )
 		hot = Hot::Generate;
@@ -39,8 +85,10 @@ void StudioApp::UpdateHover( float x, float y )
 		hot = Hot::Detect;
 	else if( m_browseButton.contains( x, y ) )
 		hot = Hot::Browse;
-	else if( !m_options.allModes && m_options.mode == "manual" && m_manualButton.contains( x, y ) )
+	else if( m_manualButton.contains( x, y ) )
 		hot = Hot::Manual;
+	else if( !m_options.allModes && m_options.mode == "custom" && m_clearButton.contains( x, y ) )
+		hot = Hot::Clear;
 	else if( m_changeOutputButton.contains( x, y ) )
 		hot = Hot::ChangeOutput;
 	else if( m_openFolderButton.contains( x, y ) )
@@ -78,11 +126,14 @@ void StudioApp::UpdateHover( float x, float y )
 			if( sliderHit.contains( x, y ) )
 				hot = Hot::Slider;
 		}
+		if( hot == Hot::None && SliceAt( x, y, &sliceId ) )
+			hot = Hot::Preview;
 	}
 
 	m_hot = hot;
 	m_hotChip = chip;
 	m_hotTab = tab;
+	m_hotSlice = sliceId;
 }
 
 LRESULT StudioApp::Handle( UINT message, WPARAM wparam, LPARAM lparam )
@@ -166,6 +217,7 @@ LRESULT StudioApp::Handle( UINT message, WPARAM wparam, LPARAM lparam )
 		m_hot = Hot::None;
 		m_hotChip = -1;
 		m_hotTab = -1;
+		m_hotSlice.clear();
 		InvalidateRect( m_hwnd, nullptr, FALSE );
 		return 0;
 
@@ -175,6 +227,14 @@ LRESULT StudioApp::Handle( UINT message, WPARAM wparam, LPARAM lparam )
 		const float x = static_cast< float >( GET_X_LPARAM( lparam ) ) / m_scale;
 		const float y = static_cast< float >( GET_Y_LPARAM( lparam ) ) / m_scale;
 		UpdateHover( x, y );
+
+		// In the preview, clicking a slice builds the Custom sequence directly.
+		std::string previewSlice;
+		if( SliceAt( x, y, &previewSlice ) )
+		{
+			ToggleCustomSlice( previewSlice );
+			return 0;
+		}
 
 		switch( m_hot )
 		{
@@ -192,6 +252,10 @@ LRESULT StudioApp::Handle( UINT message, WPARAM wparam, LPARAM lparam )
 
 		case Hot::Manual:
 			BrowseManual();
+			break;
+
+		case Hot::Clear:
+			ClearCustomSlices();
 			break;
 
 		case Hot::ChangeOutput:
@@ -225,9 +289,10 @@ LRESULT StudioApp::Handle( UINT message, WPARAM wparam, LPARAM lparam )
 					m_options.allModes = false;
 					m_options.mode = chip.id;
 				}
+				m_previewSeq = 0;
 				ApplyOptions();
-				if( chip.id == "manual" && m_manual.empty() )
-					BrowseManual();
+				if( chip.id == "custom" && m_options.customSteps.empty() )
+					Log( L"Clique nos slices da prévia, na ordem do chase.", 3 );
 			}
 			break;
 

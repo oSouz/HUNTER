@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <cwchar>
 #include <fstream>
+#include <sstream>
 
 #include "ArenaXml.h"
 #include "ChaserXml.h"
@@ -312,8 +313,8 @@ void StudioApp::UpdateLayout()
 	const float gap = 8.0f;
 	const float chipWidth = ( sequenceWidth - gap * 3.0f ) / 4.0f;
 	const float chipHeight = 36.0f;
-	const char* ids[ 8 ] = { "rows", "cols", "diag", "mirror", "shuffle", "fill", "manual", "all" };
-	const wchar_t* labels[ 8 ] = { L"Rows", L"Cols", L"Diag", L"Mirror", L"Shuffle", L"Fill", L"Manual", L"Todas" };
+	const char* ids[ 8 ] = { "rows", "cols", "diag", "mirror", "shuffle", "fill", "custom", "all" };
+	const wchar_t* labels[ 8 ] = { L"Rows", L"Cols", L"Diag", L"Mirror", L"Shuffle", L"Fill", L"Custom", L"Todas" };
 
 	m_chips.clear();
 	for( int i = 0; i < 8; ++i )
@@ -332,6 +333,7 @@ void StudioApp::UpdateLayout()
 
 	m_gridBox = { sequenceLeft, m_sequenceCard.t + 164.0f, sequenceLeft + 150.0f, m_sequenceCard.t + 200.0f };
 	m_manualButton = { sequenceLeft + 158.0f, m_gridBox.t, sequenceLeft + 308.0f, m_gridBox.b };
+	m_clearButton = { sequenceLeft + 316.0f, m_gridBox.t, sequenceLeft + 396.0f, m_gridBox.b };
 	m_flipRow = { sequenceLeft, m_sequenceCard.t + 216.0f, sequenceRight, m_sequenceCard.t + 246.0f };
 	m_flipSwitch = { m_flipRow.r - 44.0f, m_flipRow.t + 11.0f, m_flipRow.r, m_flipRow.t + 33.0f };
 
@@ -436,6 +438,22 @@ void StudioApp::LoadConfig()
 			m_options.gridRows = parseInt( value, 0 );
 		else if( key == "gridCols" )
 			m_options.gridCols = parseInt( value, 0 );
+		else if( key == "custom" )
+		{
+			m_options.customSteps.clear();
+			std::stringstream stepsStream( value );
+			std::string stepText;
+			while( std::getline( stepsStream, stepText, ';' ) )
+			{
+				std::vector< std::string > step;
+				std::stringstream idsStream( stepText );
+				std::string id;
+				while( std::getline( idsStream, id, '|' ) )
+					if( !id.empty() )
+						step.push_back( id );
+				m_options.customSteps.push_back( std::move( step ) );
+			}
+		}
 	}
 	m_options.manual = m_manual;
 }
@@ -461,6 +479,19 @@ void StudioApp::SaveConfig()
 	file << "flip=" << ( m_options.flipY ? "1" : "0" ) << "\n";
 	file << "gridRows=" << m_options.gridRows << "\n";
 	file << "gridCols=" << m_options.gridCols << "\n";
+	file << "custom=";
+	for( size_t step = 0; step < m_options.customSteps.size(); ++step )
+	{
+		if( step > 0 )
+			file << ';';
+		for( size_t i = 0; i < m_options.customSteps[ step ].size(); ++i )
+		{
+			if( i > 0 )
+				file << '|';
+			file << m_options.customSteps[ step ][ i ];
+		}
+	}
+	file << "\n";
 }
 
 void StudioApp::Log( const std::wstring& text, int kind )
@@ -530,6 +561,9 @@ void StudioApp::BrowseManual()
 	{
 		m_manual = buffer;
 		m_options.manual = m_manual;
+		m_options.mode = "manual";
+		m_options.allModes = false;
+		m_previewSeq = 0;
 		ApplyOptions();
 		Log( L"Arquivo manual: " + m_manual.wstring(), 3 );
 	}
@@ -647,6 +681,56 @@ void StudioApp::ApplyOptions()
 	}
 	SaveConfig();
 	InvalidateRect( m_hwnd, nullptr, FALSE );
+}
+
+void StudioApp::ToggleCustomSlice( const std::string& id )
+{
+	auto& steps = m_options.customSteps;
+	auto step = std::find_if( steps.begin(), steps.end(), [ &id ]( const std::vector< std::string >& candidate ) {
+		return std::find( candidate.begin(), candidate.end(), id ) != candidate.end();
+	} );
+
+	std::wstring label = Widen( id );
+	for( const auto& slice : m_arena.slices )
+	{
+		if( slice.uniqueId == id )
+		{
+			label = Widen( slice.name.empty() ? slice.uniqueId : slice.name );
+			break;
+		}
+	}
+
+	if( step != steps.end() )
+	{
+		steps.erase( step );
+		Log( L"Slice removido: " + label, 3 );
+	}
+	else
+	{
+		steps.push_back( { id } );
+		Log( L"Slice adicionado: " + label, 1 );
+	}
+
+	m_options.mode = "custom";
+	m_options.allModes = false;
+	m_previewSeq = 0;
+	m_step = steps.empty() ? 0.0f : static_cast< float >( steps.size() - 1 ) /
+										  static_cast< float >( steps.size() );
+	ApplyOptions();
+}
+
+void StudioApp::ClearCustomSlices()
+{
+	if( m_options.customSteps.empty() )
+		return;
+
+	m_options.customSteps.clear();
+	m_options.mode = "custom";
+	m_options.allModes = false;
+	m_previewSeq = 0;
+	m_step = 0.0f;
+	ApplyOptions();
+	Log( L"Sequência Custom limpa", 3 );
 }
 
 void StudioApp::ApplyGrid()

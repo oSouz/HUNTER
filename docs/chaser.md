@@ -75,18 +75,21 @@ Direct2D, sem dependências externas):
 - **Origem** — detecta o preset ativo, abre o seletor de arquivo ou aceita
   arrastar um `.xml` para a janela (`Ctrl+O`).
 - **Sequências** — chips para `Rows`, `Cols`, `Diag`, `Mirror`, `Shuffle`,
-  `Fill`, `Manual` e `Todas` (as 6 automáticas no mesmo XML).
+  `Fill`, `Custom` e `Todas` (as 6 automáticas no mesmo XML). O botão
+  `Manual (.txt)` carrega um arquivo de passos.
 - **Grade** — `auto`, um número (`4` vira 4×4) ou `3x2`.
 - **Inverter Y** — para setups escritos com origem embaixo.
 - **Saída** — mostra e permite alterar o caminho e abrir a pasta.
 - **Prévia** — desenha os polígonos reais dos slices, destaca os ativos no passo
-  atual e permite arrastar o controle de `Step` para conferir a sequência.
+  atual e permite arrastar o controle de `Step` para conferir a sequência. No
+  modo **Custom**, clique nos slices para montar a sequência.
 - **Resultado** — log com contagem de slices/resolução/passos e status da última
   geração.
 
 As preferências ficam em `%APPDATA%\SliceChaser\studio.ini` (caminho de saída,
-modo, grade e flip). O CLI e o Studio compartilham a mesma implementação em
-`src/ChaserCommon/ChaserBuild.cpp`, então o XML gerado é idêntico.
+modo, grade, flip e passos do modo Custom). O CLI e o Studio compartilham a
+mesma implementação em `src/ChaserCommon/ChaserBuild.cpp`, então o XML gerado é
+idêntico.
 
 ### Modos
 
@@ -98,10 +101,24 @@ modo, grade e flip). O CLI e o Studio compartilham a mesma implementação em
 | `mirror` | linhas alternando a direção (serpentina) |
 | `shuffle` | um slice por passo, ordem determinística |
 | `fill` | todos os slices em um único passo |
+| `custom` | os slices escolhidos na prévia, na ordem dos cliques |
 | `manual` | um passo por linha de um arquivo texto |
 
 `--all-modes` grava `rows`, `cols`, `diag`, `mirror`, `shuffle` e `fill` no
 mesmo XML (até 16 sequências).
+
+### Custom
+
+Clique no chip **Custom** e depois clique nos slices da prévia, na ordem em que
+o chase deve acontecer. Cada clique cria um passo com aquele slice; clicar de
+novo no mesmo slice remove o passo. O botão **Limpar** apaga a seleção.
+
+Para deixar o efeito fixo em um único slice, basta clicar só nele: a sequência
+Custom terá um passo com esse slice e ficará sempre ativo.
+
+Os passos escolhidos são gravados em `studio.ini` e sobrevivem ao reinício do
+Studio. Eles usam o `uniqueId` do slice, então continuam válidos enquanto o
+Advanced Output mantiver os mesmos IDs.
 
 ### Grade forçada
 
@@ -178,7 +195,15 @@ Lista slices, retângulos, máscaras e os passos gerados.
 | 4 | `Sustain` | float 0–1 | 0.2 | Fração do passo com opacidade 1 |
 | 5 | `Release` | float 0–1 | 0.8 | Fração do passo em fade |
 | 6 | `Outside` | opção | Black | `Black` ou `Transparent` fora dos slices ativos |
-| 7 | `Reload` | trigger | — | Recarrega o XML na hora |
+| 7 | `Slice` | inteiro 0–64 | 0 | `0` = todos; `1..N` = só aquele slice |
+| 8 | `Reload` | trigger | — | Recarrega o XML na hora |
+
+### Slice
+
+`Slice = 0` aplica a sequência a todos os slices do XML. Com `1..N`, só o slice N
+recebe opacidade — os demais ficam pretos/transparentes conforme `Outside`. O
+display mostra o nome do slice. Isso permite várias instâncias do Chaser na mesma
+camada, cada uma presa a um slice diferente, usando o mesmo `chaser.xml`.
 
 ### Scaling
 

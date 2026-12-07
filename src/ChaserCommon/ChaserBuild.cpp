@@ -216,6 +216,8 @@ std::string modeDisplayName( const std::string& mode )
 		return "Fill";
 	if( mode == "manual" )
 		return "Manual";
+	if( mode == "custom" )
+		return "Custom";
 	return mode;
 }
 
@@ -227,6 +229,29 @@ Sequence buildSequence( const Data& data, const std::string& mode, const BuildOp
 
 	if( mode == "manual" )
 		return buildManualSequence( data, options.manual, warnings );
+
+	if( mode == "custom" )
+	{
+		for( const auto& chosen : options.customSteps )
+		{
+			Step step;
+			for( const auto& token : chosen )
+			{
+				const int index = resolveSliceToken( data, token );
+				if( index < 0 )
+				{
+					warnings.push_back( "Slice desconhecido na sequencia Custom: '" + token + "'" );
+					continue;
+				}
+				step.sliceIds.push_back( data.slices[ index ].uniqueId );
+			}
+			sequence.steps.push_back( std::move( step ) );
+		}
+
+		if( options.customSteps.empty() )
+			warnings.push_back( "Modo Custom selecionado, mas nenhum slice foi escolhido." );
+		return sequence;
+	}
 
 	const auto infos = makeSliceInfos( data );
 	if( infos.empty() )

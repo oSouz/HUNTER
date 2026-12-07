@@ -29,7 +29,8 @@ FFT ou MIDI). Não é uma grade genérica: usa os polígonos reais dos slices.
 ```
 
 O gerador grava `%USERPROFILE%\Documents\SliceChaser\chaser.xml`; o plugin lê
-esse arquivo e recarrega quando ele muda (ou pelo trigger `Reload`).
+esse arquivo e recarrega quando ele muda (ou pelo trigger `Reload`). O parâmetro
+`Slice` (`0` = todos, `1..N` = um slice) prende cada instância a um slice.
 
 ### Slice Chaser Studio
 
@@ -44,7 +45,8 @@ passo antes de gerar o `chaser.xml`.
 - **Escolher arquivo** ou arrastar um `.xml` para a janela também funciona.
 - **Grade** aceita `auto`, um número (`4` = 4×4) ou `3x2`.
 - **Todas** gera as 6 sequências (Rows, Cols, Diag, Mirror, Shuffle, Fill) no
-  mesmo arquivo; **Manual** permite digitar os IDs dos slices.
+  mesmo arquivo; **Custom** permite clicar nos slices da prévia para montar a
+  ordem do chase; **Manual (.txt)** carrega um arquivo com os IDs dos slices.
 - O caminho de saída fica em `%APPDATA%\SliceChaser\studio.ini` e pode ser
   trocado pelo botão **Alterar**.
 
@@ -75,6 +77,10 @@ Advanced Output:
 .\scripts\build.ps1 -Plugin SliceSuite   # compila e testa os nove DLLs
 .\scripts\package.ps1 -Plugin SliceSuite # gera o zip da suíte
 ```
+
+Cada plugin expõe `Slice` (`0` = todos, `1..N` = só aquele slice) e os plugins
+de sequência usam o `Sequence`/`Step` do `chaser.xml`. Para montar a ordem
+manualmente, use o modo **Custom** do `ChaserStudio.exe`.
 
 - Documentação: [docs/slice-suite.md](docs/slice-suite.md)
 

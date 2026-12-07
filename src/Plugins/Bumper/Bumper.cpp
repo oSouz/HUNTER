@@ -206,6 +206,18 @@ protected:
 			m_pair[ static_cast< size_t >( i ) * 2 + 1 ] = m_from[ i ];
 		}
 
+		const int target = sliceTarget();
+		if( target > 0 )
+		{
+			for( int i = 0; i < count; ++i )
+			{
+				if( i == target - 1 )
+					continue;
+				m_pair[ static_cast< size_t >( i ) * 2 + 0 ] = 0.0f;
+				m_pair[ static_cast< size_t >( i ) * 2 + 1 ] = 0.0f;
+			}
+		}
+
 		chaser::ensureTexture( m_pairTex, count, 1, GL_RG32F, GL_RG, GL_FLOAT, GL_NEAREST, m_pair.data() );
 	}
 

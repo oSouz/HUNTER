@@ -452,6 +452,17 @@ static int RunChaserTests( GLuint tex, FFGLTextureStruct* texPtr, ProcessOpenGLS
 	checkEqual( out, 10, 50, 1, "P5 echoes 2: current step full" );
 	checkScaled( out, 10, 200, 0.625f, "P5 echoes 2: previous step faded" );
 
+	// ---- P9: Slice target isolates one slice ------------------------------
+	SetParamByName( "Step", 0.0f );
+	SetParamByName( "Echoes", 1.0f );
+	SetParamByName( "Slice", 1.0f );
+	render();
+	out = ReadBack();
+	checkEqual( out, 10, 200, 1, "P9 slice 1: top-left visible" );
+	checkBlack( out, 200, 200, "P9 slice 1: top-right black" );
+	checkBlack( out, 10, 50, "P9 slice 1: bottom black" );
+	SetParamByName( "Slice", 0.0f );
+
 	// ---- P2: Fill on a wide slice -----------------------------------------
 	setEnv( L"SLICECHASER_XML", fixtures / "chaser-wide.xml" );
 	SetParamByName( "Reload", 1.0f );
@@ -564,7 +575,8 @@ static int RunChaserTests( GLuint tex, FFGLTextureStruct* texPtr, ProcessOpenGLS
 
 static int RunGenericTests( GLuint tex, GLuint tex2, FFGLTextureStruct* texPtr,
 							FFGLTextureStruct* tex2Ptr, ProcessOpenGLStruct* pgl,
-							FFUInt32 pluginType, const std::filesystem::path& fixtures )
+							FFUInt32 pluginType, const char* pluginId,
+							const std::filesystem::path& fixtures )
 {
 	(void)tex;
 	(void)tex2;
@@ -606,6 +618,57 @@ static int RunGenericTests( GLuint tex, GLuint tex2, FFGLTextureStruct* texPtr,
 			++nonBlack;
 	}
 	check( nonBlack > 0, "output is not empty" );
+
+	// Per-slice targeting: Slice=1 must keep only the top-left slice.
+	if( std::strncmp( pluginId, "SMP1", 4 ) == 0 || std::strncmp( pluginId, "BMP1", 4 ) == 0 )
+	{
+		auto render = [ & ]() {
+			glViewport( 0, 0, W, H );
+			glClearColor( 0.0f, 0.0f, 0.0f, 1.0f );
+			glClear( GL_COLOR_BUFFER_BIT );
+			return Result( Call( FF_PROCESS_OPENGL, Ptr( pgl ), g_instance ) ) == FF_SUCCESS;
+		};
+		auto box = []( const std::vector< unsigned char >& px, int cx, int cy ) {
+			long long count = 0;
+			for( int y = cy - 8; y < cy + 8; ++y )
+			{
+				for( int x = cx - 8; x < cx + 8; ++x )
+				{
+					if( x < 0 || y < 0 || x >= W || y >= H )
+						continue;
+					const size_t o = ( static_cast< size_t >( y ) * W + x ) * 4;
+					if( px[ o ] + px[ o + 1 ] + px[ o + 2 ] + px[ o + 3 ] > 8 )
+						++count;
+				}
+			}
+			return count;
+		};
+
+		SetParamByName( "Slice", 1.0f );
+		check( render(), "Slice=1 render succeeds" );
+		auto isolated = ReadBack();
+		const long long tl = box( isolated, W / 4, 3 * H / 4 );
+		const long long tr = box( isolated, 3 * W / 4, 3 * H / 4 );
+		const long long bl = box( isolated, W / 4, H / 4 );
+		const long long br = box( isolated, 3 * W / 4, H / 4 );
+		check( tl > 0 && tr == 0 && bl == 0 && br == 0, "Slice=1 isolates top-left" );
+
+		SetParamByName( "Slice", 0.0f );
+		check( render(), "Slice=0 render succeeds" );
+		auto all = ReadBack();
+		if( std::strncmp( pluginId, "BMP1", 4 ) == 0 )
+		{
+			// Bumper starts on the first sequence step (top row in the fixture).
+			check( box( all, W / 4, 3 * H / 4 ) > 0 && box( all, 3 * W / 4, 3 * H / 4 ) > 0,
+				   "Slice=0 shows current step" );
+		}
+		else
+		{
+			check( box( all, W / 4, 3 * H / 4 ) > 0 && box( all, 3 * W / 4, 3 * H / 4 ) > 0 &&
+					   box( all, W / 4, H / 4 ) > 0 && box( all, 3 * W / 4, H / 4 ) > 0,
+				   "Slice=0 shows all slices" );
+		}
+	}
 
 	GLint fboAfter = 0, programAfter = 0, textureAfter = 0, activeAfter = 0, blendAfter = 0;
 	glGetIntegerv( GL_FRAMEBUFFER_BINDING, &fboAfter );
@@ -829,7 +892,8 @@ int wmain( int argc, wchar_t** argv )
 	else if( isRgb )
 		result = RunRgbTests( tex, texPtr, &pgl );
 	else
-		result = RunGenericTests( tex, tex2, texPtr, texPtr2, &pgl, info->PluginType, fixtures );
+		result = RunGenericTests( tex, tex2, texPtr, texPtr2, &pgl, info->PluginType,
+								  info->PluginUniqueID, fixtures );
 
 	// ---- cleanup -----------------------------------------------------------
 	glDeleteTextures( 1, &tex2 );

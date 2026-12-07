@@ -186,6 +186,7 @@ Chaser::Chaser() :
 			{ "Transparent", 1.0f }
 		},
 		0 ) );
+	AddParam( ParamRange::CreateInteger( "Slice", 0, { 0.0f, 64.0f } ) );
 	AddParam( ParamTrigger::Create( "Reload" ) );
 
 	FFGLLog::LogToHost( "Created Slice Chaser effect" );
@@ -303,6 +304,23 @@ char* Chaser::GetParameterDisplay( unsigned int index )
 
 			static char buffer[ 128 ] = {};
 			std::snprintf( buffer, sizeof( buffer ), "%s", m_data.sequences[ sequenceIndex ].name.c_str() );
+			return buffer;
+		}
+	}
+
+	if( index < params.size() && params[ index ]->GetName() == "Slice" )
+	{
+		std::lock_guard< std::mutex > lock( m_dataMutex );
+		const auto param = GetParam( "Slice" );
+		const int target = param ? static_cast< int >( std::lround( param->GetValue() ) ) : 0;
+		if( target <= 0 )
+			return const_cast< char* >( "All" );
+		if( m_loaded && target <= static_cast< int >( m_data.slices.size() ) )
+		{
+			static char buffer[ 128 ] = {};
+			const auto& slice = m_data.slices[ static_cast< size_t >( target - 1 ) ];
+			std::snprintf( buffer, sizeof( buffer ), "%s",
+						   slice.name.empty() ? slice.uniqueId.c_str() : slice.name.c_str() );
 			return buffer;
 		}
 	}
@@ -454,6 +472,14 @@ void Chaser::ComputeOpacity()
 			if( index >= 0 && index < static_cast< int >( m_opacity.size() ) )
 				m_opacity[ index ] = std::max( m_opacity[ index ], opacity );
 		}
+	}
+
+	const int target = static_cast< int >( std::lround( value( "Slice", 0.0f ) ) );
+	if( target > 0 )
+	{
+		for( int i = 0; i < static_cast< int >( m_opacity.size() ); ++i )
+			if( i != target - 1 )
+				m_opacity[ static_cast< size_t >( i ) ] = 0.0f;
 	}
 }
 

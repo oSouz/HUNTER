@@ -22,7 +22,7 @@ switch ($Plugin) {
 		)
 	}
 	'Chaser' {
-		$version = '0.1.0'
+		$version = '0.2.0'
 		$zipName = "SliceChaser-v$version-win64.zip"
 		$payload = @(
 			'@dist\Release\Chaser.dll',
@@ -38,7 +38,7 @@ switch ($Plugin) {
 		)
 	}
 	'SliceSuite' {
-		$version = '0.1.0'
+		$version = '0.2.0'
 		$zipName = "SliceSuite-v$version-win64.zip"
 		$payload = @(
 			'@dist\Release\SliceMask.dll',

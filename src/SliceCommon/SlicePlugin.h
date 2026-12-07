@@ -24,6 +24,9 @@ public:
 	SlicePlugin() :
 		Base( false )
 	{
+		// 0 = all slices, 1..N = only that slice. The display name is resolved
+		// from chaser.xml in GetParameterDisplay().
+		this->AddParam( ffglqs::ParamRange::CreateInteger( "Slice", 0, { 0.0f, 64.0f } ) );
 	}
 
 	FFResult Init() override
@@ -52,6 +55,7 @@ public:
 		}
 
 		UpdateSlices();
+		ApplySliceTarget();
 		m_runtime.UploadOpacity();
 		this->shader.Set( "uHasData", m_runtime.loaded() ? 1.0f : 0.0f );
 	}
@@ -112,6 +116,22 @@ public:
 
 	char* GetParameterDisplay( unsigned int index ) override
 	{
+		if( index < this->params.size() && this->params[ index ]->GetName() == "Slice" )
+		{
+			const int target = sliceTarget();
+			if( target <= 0 )
+				return const_cast< char* >( "All" );
+
+			const auto& data = m_runtime.data();
+			if( m_runtime.loaded() && target <= static_cast< int >( data.slices.size() ) )
+			{
+				static char buffer[ 128 ] = {};
+				const auto& slice = data.slices[ static_cast< size_t >( target - 1 ) ];
+				std::snprintf( buffer, sizeof( buffer ), "%s", slice.name.empty() ? slice.uniqueId.c_str() : slice.name.c_str() );
+				return buffer;
+			}
+		}
+
 		if( index < this->params.size() && this->params[ index ]->GetName() == "Sequence" )
 		{
 			const auto& data = m_runtime.data();
@@ -134,6 +154,26 @@ protected:
 	void Configure( const char* fragmentShader )
 	{
 		this->SetFragmentShader( fragmentShader );
+	}
+
+	/** 0 = all slices, 1..N = one specific slice. */
+	int sliceTarget()
+	{
+		auto param = this->GetParam( "Slice" );
+		return param ? static_cast< int >( std::lround( param->GetValue() ) ) : 0;
+	}
+
+	/** Keeps only the chosen slice in the shared opacity row. */
+	void ApplySliceTarget()
+	{
+		const int target = sliceTarget();
+		if( target <= 0 )
+			return;
+
+		auto& opacity = m_runtime.opacity();
+		for( int i = 0; i < static_cast< int >( opacity.size() ); ++i )
+			if( i != target - 1 )
+				opacity[ static_cast< size_t >( i ) ] = 0.0f;
 	}
 
 	/**

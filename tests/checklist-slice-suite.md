@@ -16,6 +16,7 @@ Pré-requisitos:
 ## Slice Mask (`MSK1`)
 
 - [ ] Em uma camada, adicionar duas fontes e o Mask como mixer
+- [ ] `Slice` 0 aplica a máscara em todos; `1` aplica só no primeiro slice
 - [ ] `Opacity` 0 mostra só a camada de baixo; 1 mostra a de cima dentro dos slices
 - [ ] `Invert` troca dentro/fora
 - [ ] Sem `chaser.xml`, o mixer vira um crossfade simples (não trava)
@@ -89,6 +90,9 @@ Pré-requisitos:
 
 ## Robustez
 
+- [ ] `Slice` 0 mostra todos; `1..N` mostra só o slice escolhido
+- [ ] O display do `Slice` mostra o nome do slice, não só o número
+- [ ] No Studio, o chip **Custom** monta a ordem pelos cliques na prévia
 - [ ] Renomear/remover o `chaser.xml` não trava nenhum plugin
 - [ ] Recriar o `chaser.xml` é detectado em até ~1 segundo
 - [ ] Todos os plugins restauram o estado GL (sem vazamento visível)

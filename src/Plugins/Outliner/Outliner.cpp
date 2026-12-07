@@ -58,6 +58,13 @@ void main()
 	}
 
 	int id = int( floor( idf + 0.5 ) );
+	float op = texelFetch( sliceOpacityTex, ivec2( id - 1, 0 ), 0 ).r;
+	if( op <= 0.001 )
+	{
+		fragColor = Background;
+		return;
+	}
+
 	float parity = mod( float( id ), 2.0 );
 	if( Odd_Even > 0.5 && Odd_Even < 1.5 && parity < 0.5 )
 	{
@@ -90,7 +97,7 @@ void main()
 	activity = envelope( activity );
 	activity *= step( float( id ), max( Count, 1.0 ) );
 
-	fragColor = mix( Background, Color, edge * activity );
+	fragColor = mix( Background, Color, edge * activity * op );
 }
 )";
 

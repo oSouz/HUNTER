@@ -43,6 +43,7 @@ private:
 		Detect,
 		Browse,
 		Manual,
+		Clear,
 		ChangeOutput,
 		OpenFolder,
 		Generate,
@@ -50,7 +51,8 @@ private:
 		Flip,
 		Chip,
 		Tab,
-		Slider
+		Slider,
+		Preview
 	};
 
 	enum class Status
@@ -102,6 +104,9 @@ private:
 	void Log( const std::wstring& text, int kind = 0 );
 	void SetStepFromX( float x );
 	void UpdateHover( float x, float y );
+	void ToggleCustomSlice( const std::string& id );
+	void ClearCustomSlices();
+	bool SliceAt( float x, float y, std::string* id ) const;
 
 	// --- helpers ---------------------------------------------------------
 	std::filesystem::path DocumentsPath() const;
@@ -122,6 +127,7 @@ private:
 	void DrawPreviewCard();
 	void DrawLogCard();
 	void DrawSlicePreview( const RectF& area );
+	RectF PreviewComposition() const;
 	void DrawCard( const RectF& rect, const wchar_t* title );
 	void DrawButton( const RectF& rect, const std::wstring& label, bool primary, bool hovered, bool enabled );
 	void DrawIconButton( const RectF& rect, const std::wstring& label, bool hovered );
@@ -206,6 +212,7 @@ private:
 	RectF m_changeOutputButton;
 	RectF m_openFolderButton;
 	RectF m_gridBox;
+	RectF m_clearButton;
 	RectF m_flipRow;
 	RectF m_flipSwitch;
 	RectF m_previewArea;
@@ -217,4 +224,5 @@ private:
 	int m_hotChip = -1;
 	int m_hotTab = -1;
 	Hot m_hot = Hot::None;
+	std::string m_hotSlice;
 };

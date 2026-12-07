@@ -153,7 +153,7 @@ void StudioApp::DrawHeader()
 	DrawTextIn( L"Gerador de sequências para o Advanced Output do Resolume",
 				{ 28.0f, 58.0f, 760.0f, 82.0f }, m_fmtSub.Get(), Col::dim );
 
-	const std::wstring version = L"v" + std::wstring( L"0.1.0" );
+	const std::wstring version = L"v" + std::wstring( L"0.2.0" );
 	const float versionWidth = TextWidth( version, m_fmtTiny.Get() ) + 24.0f;
 	const RectF versionPill = { m_width - 28.0f - versionWidth, 26.0f, m_width - 28.0f, 52.0f };
 
@@ -289,16 +289,16 @@ void StudioApp::DrawSequencesCard()
 					m_fmtBody.Get(), m_gridValid ? Col::text : Col::red );
 	}
 
-	if( !m_options.allModes && m_options.mode == "manual" )
+	DrawIconButton( m_manualButton, L"Manual (.txt)", m_hot == Hot::Manual );
+	if( !m_options.allModes && m_options.mode == "manual" && !m_manual.empty() )
 	{
-		DrawIconButton( m_manualButton, L"Escolher .txt", m_hot == Hot::Manual );
-		if( !m_manual.empty() )
-		{
-			DrawTextIn( m_manual.filename().wstring(),
-						{ m_manualButton.r + 10.0f, m_manualButton.t, m_sequenceCard.r - 20.0f, m_manualButton.b },
-						m_fmtPath.Get(), Col::muted );
-		}
+		DrawTextIn( m_manual.filename().wstring(),
+					{ m_manualButton.r + 10.0f, m_manualButton.t, m_sequenceCard.r - 20.0f, m_manualButton.b },
+					m_fmtPath.Get(), Col::muted );
 	}
+
+	if( !m_options.allModes && m_options.mode == "custom" )
+		DrawIconButton( m_clearButton, L"Limpar", m_hot == Hot::Clear );
 
 	DrawTextIn( L"Inverter Y", { m_flipRow.l, m_flipRow.t - 1.0f, m_flipSwitch.l - 10.0f, m_flipRow.t + 16.0f },
 				m_fmtBody.Get(), Col::text );

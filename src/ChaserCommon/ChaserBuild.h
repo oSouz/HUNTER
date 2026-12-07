@@ -24,6 +24,13 @@ struct BuildOptions
 	int width = 0;
 	int height = 0;
 	std::filesystem::path manual;
+
+	/**
+	 * Steps for the "custom" mode, chosen directly in the Studio preview.
+	 * Each step is a list of slice uniqueIds (or names); one step per chase
+	 * position. Empty steps are kept as deliberate blackouts.
+	 */
+	std::vector< std::vector< std::string > > customSteps;
 };
 
 struct BuildResult
