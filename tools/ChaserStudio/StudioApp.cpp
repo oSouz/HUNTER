@@ -166,9 +166,10 @@ bool StudioApp::Create( HINSTANCE instance, int showCommand, const std::wstring&
 		else
 		{
 			Log( L"Bem-vindo ao sHUNTER", 4 );
-			Log( L"Nenhum Advanced Output encontrado automaticamente.", 3 );
-			Log( L"Clique em Detectar, escolha um arquivo ou arraste um .xml.", 3 );
-			SetStatus( L"Aguardando XML", Status::Info );
+			Log( L"Nenhum arquivo do Resolume encontrado automaticamente.", 3 );
+			Log( L"Use os botões no centro da tela ou arraste o .xml para cá.", 3 );
+			SetStatus( L"Carregue um arquivo", Status::Info );
+			m_panel = Panel::Origin;
 		}
 	}
 
@@ -261,6 +262,13 @@ void StudioApp::CreateTextFormats()
 	m_fmtBody = make( 13.0f, DWRITE_FONT_WEIGHT_NORMAL, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_LEADING );
 	m_fmtSmall = make( 12.0f, DWRITE_FONT_WEIGHT_NORMAL, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_LEADING );
 	m_fmtTiny = make( 11.0f, DWRITE_FONT_WEIGHT_NORMAL, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_LEADING );
+	if( m_fmtTiny )
+	{
+		DWRITE_TRIMMING trimming = { DWRITE_TRIMMING_GRANULARITY_CHARACTER, 0, 0 };
+		Microsoft::WRL::ComPtr< IDWriteInlineObject > ellipsis;
+		m_dwrite->CreateEllipsisTrimmingSign( m_fmtTiny.Get(), &ellipsis );
+		m_fmtTiny->SetTrimming( &trimming, ellipsis.Get() );
+	}
 	m_fmtButton = make( 13.5f, DWRITE_FONT_WEIGHT_SEMI_BOLD, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_CENTER );
 	m_fmtButtonSmall = make( 12.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_CENTER );
 	m_fmtChip = make( 12.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_CENTER );
@@ -299,33 +307,34 @@ void StudioApp::UpdateLayout()
 	m_transport = { 0.0f, m_height - transportHeight, m_width, m_height };
 
 	const float pad = 16.0f;
-	m_navArea = { 10.0f, m_topBar.b + 16.0f, sideWidth - 10.0f, m_topBar.b + 16.0f + 4.0f * 38.0f };
+	m_navArea = { 10.0f, m_topBar.b + 14.0f, sideWidth - 10.0f, m_topBar.b + 14.0f + 4.0f * 34.0f };
 	m_navRects.clear();
 	for( int i = 0; i < 4; ++i )
 	{
-		const float y = m_navArea.t + i * 38.0f;
-		m_navRects.push_back( { m_navArea.l, y, m_navArea.r, y + 32.0f } );
+		const float y = m_navArea.t + i * 34.0f;
+		m_navRects.push_back( { m_navArea.l, y, m_navArea.r, y + 30.0f } );
 	}
 
 	const float footerHeight = 62.0f;
 	m_footerArea = { 0.0f, m_sideBar.b - footerHeight, sideWidth, m_sideBar.b };
 	m_generateButton = { pad, m_footerArea.t - 58.0f, sideWidth - pad, m_footerArea.t - 12.0f };
-	m_panelArea = { pad, m_navArea.b + 18.0f, sideWidth - pad, m_generateButton.t - 16.0f };
+	m_panelArea = { pad, m_navArea.b + 16.0f, sideWidth - pad, m_generateButton.t - 14.0f };
 
 	// Origin panel.
 	m_pathBox = { m_panelArea.l, m_panelArea.t + 18.0f, m_panelArea.r, m_panelArea.t + 70.0f };
 	const float halfWidth = ( m_panelArea.w() - 8.0f ) * 0.5f;
-	m_detectButton = { m_panelArea.l, m_pathBox.b + 10.0f, m_panelArea.l + halfWidth, m_pathBox.b + 46.0f };
-	m_browseButton = { m_panelArea.l + halfWidth + 8.0f, m_detectButton.t, m_panelArea.r, m_detectButton.b };
+	m_detectButton = { m_panelArea.l, m_pathBox.b + 8.0f, m_panelArea.r, m_pathBox.b + 42.0f };
+	m_browseButton = { m_panelArea.l, m_detectButton.b + 6.0f, m_panelArea.r, m_detectButton.b + 40.0f };
 
 	// Sequences panel.
 	m_chips.clear();
 	{
-		const float gap = 5.0f;
+		const float gap = 4.0f;
 		const float chipWidth = ( m_panelArea.w() - gap ) * 0.5f;
-		const float chipHeight = 28.0f;
+		const float chipHeight = 26.0f;
 		const char* ids[ 8 ] = { "rows", "cols", "diag", "mirror", "shuffle", "fill", "custom", "all" };
-		const wchar_t* labels[ 8 ] = { L"Rows", L"Cols", L"Diag", L"Mirror", L"Shuffle", L"Fill", L"Custom", L"Todas" };
+		const wchar_t* labels[ 8 ] = { L"Linhas", L"Colunas", L"Diagonal", L"Zigue-zague",
+									   L"Aleatório", L"Completo", L"Meus slices", L"Todas" };
 		for( int i = 0; i < 8; ++i )
 		{
 			const int row = i / 2;
@@ -341,23 +350,36 @@ void StudioApp::UpdateLayout()
 		}
 	}
 
-	const float afterChips = m_panelArea.t + 18.0f + 4.0f * ( 28.0f + 5.0f );
-	m_gridBox = { m_panelArea.l, afterChips + 20.0f, m_panelArea.r, afterChips + 56.0f };
-	m_manualButton = { m_panelArea.l, m_gridBox.b + 8.0f, m_panelArea.l + halfWidth, m_gridBox.b + 40.0f };
+	const float afterChips = m_panelArea.t + 18.0f + 4.0f * ( 26.0f + 4.0f );
+	m_modeHelp = { m_panelArea.l, afterChips + 3.0f, m_panelArea.r, afterChips + 19.0f };
+	m_gridBox = { m_panelArea.l, afterChips + 24.0f, m_panelArea.r, afterChips + 54.0f };
+	m_manualButton = { m_panelArea.l, m_gridBox.b + 6.0f, m_panelArea.l + halfWidth, m_gridBox.b + 36.0f };
 	m_clearButton = { m_panelArea.l + halfWidth + 8.0f, m_manualButton.t, m_panelArea.r, m_manualButton.b };
-	m_flipRow = { m_panelArea.l, m_manualButton.b + 16.0f, m_panelArea.r, m_manualButton.b + 44.0f };
-	m_flipSwitch = { m_flipRow.r - 42.0f, m_flipRow.t + 7.0f, m_flipRow.r, m_flipRow.t + 29.0f };
+	m_flipRow = { m_panelArea.l, m_manualButton.b + 8.0f, m_panelArea.r, m_manualButton.b + 38.0f };
+	m_flipSwitch = { m_flipRow.r - 42.0f, m_flipRow.t + 6.0f, m_flipRow.r, m_flipRow.t + 26.0f };
 
 	// Output panel.
 	m_outputPathBox = { m_panelArea.l, m_panelArea.t + 18.0f, m_panelArea.r, m_panelArea.t + 82.0f };
-	m_changeOutputButton = { m_panelArea.l, m_outputPathBox.b + 10.0f, m_panelArea.l + halfWidth, m_outputPathBox.b + 46.0f };
-	m_openFolderButton = { m_panelArea.l + halfWidth + 8.0f, m_changeOutputButton.t, m_panelArea.r, m_changeOutputButton.b };
+	m_changeOutputButton = { m_panelArea.l, m_outputPathBox.b + 8.0f, m_panelArea.r, m_outputPathBox.b + 42.0f };
+	m_openFolderButton = { m_panelArea.l, m_changeOutputButton.b + 6.0f, m_panelArea.r, m_changeOutputButton.b + 40.0f };
 
 	// Log panel.
 	m_logArea = { m_panelArea.l, m_panelArea.t + 56.0f, m_panelArea.r, m_panelArea.b };
 
 	// Canvas: tabs at the top, composition below.
 	m_previewArea = { m_canvas.l + 28.0f, m_canvas.t + 58.0f, m_canvas.r - 28.0f, m_canvas.b - 22.0f };
+
+	// Empty-state buttons, centered in the canvas.
+	{
+		const float emptyWidth = 226.0f;
+		const float emptyHeight = 44.0f;
+		const float emptyGap = 12.0f;
+		const float total = emptyWidth * 2.0f + emptyGap;
+		const float centerX = ( m_canvas.l + m_canvas.r ) * 0.5f;
+		const float top = m_canvas.t + m_canvas.h() * 0.56f;
+		m_emptyDetect = { centerX - total * 0.5f, top, centerX - total * 0.5f + emptyWidth, top + emptyHeight };
+		m_emptyBrowse = { centerX + emptyGap * 0.5f, top, centerX + emptyGap * 0.5f + emptyWidth, top + emptyHeight };
+	}
 
 	// Transport.
 	const float controlsY = m_transport.t + 16.0f;
@@ -372,7 +394,7 @@ void StudioApp::UpdateLayout()
 	m_track = { 24.0f, m_transport.t + 64.0f, m_width - 24.0f, m_transport.t + 68.0f };
 
 	// Top bar pills.
-	const std::wstring version = L"v0.3.0";
+	const std::wstring version = L"v0.3.1";
 	const float versionWidth = TextWidth( version, m_fmtTiny.Get() ) + 30.0f;
 	m_versionPill = { m_width - 22.0f - versionWidth, 18.0f, m_width - 22.0f, 42.0f };
 	const float statusWidth = std::min( 250.0f, TextWidth( m_statusText, m_fmtTiny.Get() ) + 40.0f );
@@ -392,7 +414,7 @@ void StudioApp::RecomputeTabs()
 	const float y = m_canvas.t + 20.0f;
 	for( const auto& sequence : m_build.data.sequences )
 	{
-		const std::wstring name = Widen( sequence.name );
+		const std::wstring name = SequenceLabel( sequence.name );
 		const float width = TextWidth( name, m_fmtTiny.Get() ) + 22.0f;
 		if( x + width > m_canvas.r - 28.0f )
 			break;
@@ -581,7 +603,7 @@ void StudioApp::AutoDetect()
 	if( detected.empty() )
 	{
 		Log( L"Advanced Output não encontrado em Documents\\Resolume Arena.", 2 );
-		Log( L"Use Escolher arquivo ou arraste um .xml para a janela.", 3 );
+		Log( L"Use os botões no centro da tela ou arraste o .xml.", 3 );
 		SetStatus( L"Não encontrado", Status::Error );
 		InvalidateRect( m_hwnd, nullptr, FALSE );
 		return;
@@ -597,7 +619,7 @@ void StudioApp::BrowseInput()
 	dialog.hwndOwner = m_hwnd;
 	dialog.lpstrFile = buffer;
 	dialog.nMaxFile = 32768;
-	dialog.lpstrTitle = L"Escolher Advanced Output ou preset";
+	dialog.lpstrTitle = L"Escolher arquivo do Resolume";
 	dialog.lpstrFilter = L"Advanced Output (*.xml)\0*.xml\0Todos os arquivos (*.*)\0*.*\0\0";
 	dialog.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
 
@@ -617,7 +639,7 @@ void StudioApp::BrowseManual()
 	dialog.hwndOwner = m_hwnd;
 	dialog.lpstrFile = buffer;
 	dialog.nMaxFile = 32768;
-	dialog.lpstrTitle = L"Escolher arquivo de passos manuais";
+	dialog.lpstrTitle = L"Escolher lista de passos (.txt)";
 	dialog.lpstrFilter = L"Texto (*.txt)\0*.txt\0Todos os arquivos (*.*)\0*.*\0\0";
 	dialog.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
 
@@ -677,6 +699,10 @@ void StudioApp::LoadInput( const std::filesystem::path& path, bool quiet )
 		Log( path.wstring(), 3 );
 		if( quiet )
 			Log( L"Clique em Detectar ou escolha outro arquivo.", 3 );
+		std::error_code failedAbsoluteError;
+		const std::filesystem::path failedAbsolute = std::filesystem::absolute( path, failedAbsoluteError );
+		m_input = failedAbsoluteError ? path : failedAbsolute;
+		m_panel = Panel::Origin;
 		InvalidateRect( m_hwnd, nullptr, FALSE );
 		return;
 	}
@@ -690,13 +716,14 @@ void StudioApp::LoadInput( const std::filesystem::path& path, bool quiet )
 	m_previewSeq = 0;
 	m_step = 0.0f;
 	Rebuild();
+	m_panel = Panel::Sequences;
 
-	Log( L"Advanced Output carregado", 1 );
+	Log( L"Arquivo carregado", 1 );
 	Log( std::to_wstring( m_arena.slices.size() ) + L" slices  ·  " +
 		 std::to_wstring( m_arena.width ) + L" × " + std::to_wstring( m_arena.height ), 3 );
 	if( m_build.data.sequences.size() == 1 )
 	{
-		Log( Widen( m_build.data.sequences[ 0 ].name ) + L": " +
+		Log( SequenceLabel( m_build.data.sequences[ 0 ].name ) + L": " +
 			 std::to_wstring( m_build.data.sequences[ 0 ].steps.size() ) + L" passos", 3 );
 	}
 	else
@@ -706,7 +733,7 @@ void StudioApp::LoadInput( const std::filesystem::path& path, bool quiet )
 	for( const auto& warning : m_build.warnings )
 		Log( Widen( warning ), 4 );
 
-	SetStatus( L"Carregado", Status::Ok );
+	SetStatus( L"Arquivo carregado", Status::Ok );
 	SaveConfig();
 	InvalidateRect( m_hwnd, nullptr, FALSE );
 }
@@ -743,7 +770,7 @@ void StudioApp::ApplyOptions()
 	if( m_hasArena && !m_build.data.sequences.empty() )
 	{
 		const auto& sequence = m_build.data.sequences[ static_cast< size_t >( m_previewSeq ) ];
-		SetStatus( Widen( sequence.name ) + L" · " +
+		SetStatus( SequenceLabel( sequence.name ) + L" · " +
 				   std::to_wstring( sequence.steps.size() ) + L" passos", Status::Info );
 	}
 	SaveConfig();
@@ -797,7 +824,7 @@ void StudioApp::ClearCustomSlices()
 	m_previewSeq = 0;
 	m_step = 0.0f;
 	ApplyOptions();
-	Log( L"Sequência Custom limpa", 3 );
+	Log( L"Seleção de slices limpa", 3 );
 }
 
 void StudioApp::ApplyGrid()
@@ -843,8 +870,8 @@ void StudioApp::Generate()
 {
 	if( !m_hasArena )
 	{
-		SetStatus( L"Carregue um XML", Status::Error );
-		Log( L"Carregue um Advanced Output antes de gerar.", 2 );
+		SetStatus( L"Carregue um arquivo", Status::Error );
+		Log( L"Carregue um arquivo do Resolume antes de gerar.", 2 );
 		InvalidateRect( m_hwnd, nullptr, FALSE );
 		return;
 	}
@@ -925,6 +952,131 @@ int StudioApp::CurrentStepIndex() const
 	// visually sit on the previous step because of a sub-pixel difference.
 	const float shown = std::round( m_step * 100.0f ) / 100.0f;
 	return std::clamp( static_cast< int >( std::floor( shown * count ) ), 0, count - 1 );
+}
+
+std::wstring StudioApp::SequenceLabel( const std::string& name ) const
+{
+	if( name == "Rows" )
+		return L"Linhas";
+	if( name == "Cols" )
+		return L"Colunas";
+	if( name == "Diag" )
+		return L"Diagonal";
+	if( name == "Mirror" )
+		return L"Zigue-zague";
+	if( name == "Shuffle" )
+		return L"Aleat\u00f3rio";
+	if( name == "Fill" )
+		return L"Completo";
+	if( name == "Custom" )
+		return L"Meus slices";
+	if( name == "All" )
+		return L"Todas";
+	return Widen( name );
+}
+
+std::wstring StudioApp::ModeHelp() const
+{
+	if( m_options.allModes )
+		return L"Gera as 6 sequências juntas.";
+	if( m_options.mode == "rows" )
+		return L"Uma linha por passo, da esquerda.";
+	if( m_options.mode == "cols" )
+		return L"Uma coluna por passo, de cima.";
+	if( m_options.mode == "diag" )
+		return L"Percorre os slices em diagonal.";
+	if( m_options.mode == "mirror" )
+		return L"Linhas alternando a direção.";
+	if( m_options.mode == "shuffle" )
+		return L"Ordem fixa embaralhada.";
+	if( m_options.mode == "fill" )
+		return L"Todos os slices de uma vez.";
+	if( m_options.mode == "custom" )
+		return L"Você escolhe clicando no canvas.";
+	if( m_options.mode == "manual" )
+		return L"Um passo por linha do .txt.";
+	return L"Escolha como os slices serão percorridos.";
+}
+
+std::wstring StudioApp::HelpText() const
+{
+	switch( m_hot )
+	{
+	case Hot::Nav:
+		return L"Troca entre arquivo, sequência, saída e mensagens.";
+	case Hot::Detect:
+		return L"Procura o preset ativo do Resolume.";
+	case Hot::Browse:
+		return L"Escolhe o arquivo do Advanced Output (.xml).";
+	case Hot::Manual:
+		return L"Carrega uma lista .txt com um slice por linha.";
+	case Hot::Clear:
+		return L"Apaga os slices escolhidos no modo Meus slices.";
+	case Hot::ChangeOutput:
+		return L"Escolhe onde salvar o chaser.xml.";
+	case Hot::OpenFolder:
+		return L"Abre a pasta do chaser.xml.";
+	case Hot::Generate:
+		return L"Gera o chaser.xml com a sequência atual.";
+	case Hot::Grid:
+		return L"Força uma grade: digite 4 ou 3x2.";
+	case Hot::Flip:
+		return L"Inverte o eixo Y se a origem estiver embaixo.";
+	case Hot::Chip:
+		if( m_hotChip >= 0 && m_hotChip < static_cast< int >( m_chips.size() ) )
+		{
+			const std::string& id = m_chips[ static_cast< size_t >( m_hotChip ) ].id;
+			if( id == "rows" )
+				return L"Linhas: uma linha por passo, da esquerda.";
+			if( id == "cols" )
+				return L"Colunas: uma coluna por passo, de cima.";
+			if( id == "diag" )
+				return L"Diagonal: percorre em diagonal.";
+			if( id == "mirror" )
+				return L"Zigue-zague: linhas alternando a direção.";
+			if( id == "shuffle" )
+				return L"Aleatório: ordem fixa embaralhada.";
+			if( id == "fill" )
+				return L"Completo: todos os slices de uma vez.";
+			if( id == "custom" )
+				return L"Meus slices: clique no canvas para escolher.";
+			if( id == "all" )
+				return L"Todas: gera as 6 sequências juntas.";
+		}
+		break;
+	case Hot::Tab:
+		return L"Mostra esta sequência no canvas.";
+	case Hot::Slider:
+		return L"Arraste para percorrer os passos.";
+	case Hot::Preview:
+		return L"Clique para adicionar ou remover este slice.";
+	case Hot::Play:
+		return L"Toca ou pausa a prévia.";
+	case Hot::PrevStep:
+		return L"Passo anterior.";
+	case Hot::NextStep:
+		return L"Próximo passo.";
+	case Hot::PrevSeq:
+		return L"Sequência anterior.";
+	case Hot::NextSeq:
+		return L"Próxima sequência.";
+	case Hot::ResetStep:
+		return L"Volta ao primeiro passo.";
+	case Hot::StepButton:
+		return L"Vai direto para este passo.";
+	default:
+		break;
+	}
+
+	if( !m_hasArena || m_build.data.slices.empty() )
+		return L"Comece carregando o arquivo do Resolume.";
+	if( !m_options.allModes && m_options.mode == "custom" )
+	{
+		if( m_options.customSteps.empty() )
+			return L"Clique nos slices para montar sua sequência.";
+		return L"Clique de novo num slice para removê-lo da sequência.";
+	}
+	return L"Dica: clique num slice para montar sua própria sequência.";
 }
 
 void StudioApp::SetStepFromX( float x )

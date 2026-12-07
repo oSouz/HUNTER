@@ -46,9 +46,10 @@ O antigo `ChaserStudio.exe` agora se chama `sHunter.exe`.
 - **Detectar** procura o preset ativo do Resolume automaticamente.
 - **Escolher arquivo** ou arrastar um `.xml` para a janela também funciona.
 - **Grade** aceita `auto`, um número (`4` = 4×4) ou `3x2`.
-- **Todas** gera as 6 sequências (Rows, Cols, Diag, Mirror, Shuffle, Fill) no
-  mesmo arquivo; **Custom** permite clicar nos slices do canvas para montar a
-  ordem do chase; **Manual (.txt)** carrega um arquivo com os IDs dos slices.
+- **Todas** gera as 6 sequências (Linhas, Colunas, Diagonal, Zigue-zague,
+  Aleatório, Completo) no mesmo arquivo; **Meus slices** permite clicar nos
+  slices do canvas para montar a ordem do chase; **Lista manual** carrega um
+  arquivo `.txt` com os IDs dos slices.
 - O transporte inferior toca a sequência, avança/volta passos e permite clicar
   em qualquer passo; o nome da sequência e o `Step` ficam sempre visíveis.
 - O caminho de saída fica em `%APPDATA%\SliceChaser\studio.ini` e pode ser
@@ -84,7 +85,7 @@ Advanced Output:
 
 Cada plugin expõe `Slice` (`0` = todos, `1..N` = só aquele slice) e os plugins
 de sequência usam o `Sequence`/`Step` do `chaser.xml`. Para montar a ordem
-manualmente, use o modo **Custom** do `sHunter.exe`.
+manualmente, use o modo **Meus slices** do `sHunter.exe`.
 
 - Documentação: [docs/slice-suite.md](docs/slice-suite.md)
 

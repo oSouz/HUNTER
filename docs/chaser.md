@@ -75,14 +75,16 @@ transporte de passos:
 
 - **Origem** — detecta o preset ativo, abre o seletor de arquivo ou aceita
   arrastar um `.xml` para a janela (`Ctrl+O`).
-- **Sequências** — chips para `Rows`, `Cols`, `Diag`, `Mirror`, `Shuffle`,
-  `Fill`, `Custom` e `Todas` (as 6 automáticas no mesmo XML). O botão
-  `Manual (.txt)` carrega um arquivo de passos.
+- **Sequências** — chips para **Linhas**, **Colunas**, **Diagonal**,
+  **Zigue-zague**, **Aleatório**, **Completo**, **Meus slices** e **Todas**
+  (as 6 automáticas no mesmo XML). O botão **Lista manual** carrega um arquivo
+  `.txt`. Os nomes internos do XML continuam `rows`, `cols`, `diag`, `mirror`,
+  `shuffle`, `fill` e `custom`.
 - **Grade** — `auto`, um número (`4` vira 4×4) ou `3x2`.
 - **Inverter Y** — para setups escritos com origem embaixo.
 - **Saída** — mostra e permite alterar o caminho e abrir a pasta.
 - **Canvas** — desenha os polígonos reais dos slices, destaca os ativos no passo
-  atual e permite alternar a sequência pelas abas. No modo **Custom**, clique
+  atual e permite alternar a sequência pelas abas. No modo **Meus slices**, clique
   nos slices para montar a sequência.
 - **Transporte** — play/pause (`Espaço`), passo anterior/seguinte (setas), troca
   de sequência, reset, slider contínuo de `Step` e botões de passo clicáveis.
@@ -90,7 +92,7 @@ transporte de passos:
   geração.
 
 As preferências ficam em `%APPDATA%\SliceChaser\studio.ini` (caminho de saída,
-modo, grade, flip e passos do modo Custom). O CLI e o sHUNTER compartilham a
+modo, grade, flip e passos do modo Meus slices). O CLI e o sHUNTER compartilham a
 mesma implementação em `src/ChaserCommon/ChaserBuild.cpp`, então o XML gerado é
 idêntico.
 
@@ -110,14 +112,14 @@ idêntico.
 `--all-modes` grava `rows`, `cols`, `diag`, `mirror`, `shuffle` e `fill` no
 mesmo XML (até 16 sequências).
 
-### Custom
+### Meus slices
 
-Clique no chip **Custom** e depois clique nos slices do canvas, na ordem em que
-o chase deve acontecer. Cada clique cria um passo com aquele slice; clicar de
-novo no mesmo slice remove o passo. O botão **Limpar** apaga a seleção.
+Clique no chip **Meus slices** e depois clique nos slices do canvas, na ordem em
+que o chase deve acontecer. Cada clique cria um passo com aquele slice; clicar
+de novo no mesmo slice remove o passo. O botão **Limpar** apaga a seleção.
 
 Para deixar o efeito fixo em um único slice, basta clicar só nele: a sequência
-Custom terá um passo com esse slice e ficará sempre ativo.
+Meus slices terá um passo com esse slice e ficará sempre ativo.
 
 Os passos escolhidos são gravados em `studio.ini` e sobrevivem ao reinício do
 sHUNTER. Eles usam o `uniqueId` do slice, então continuam válidos enquanto o

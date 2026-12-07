@@ -22,7 +22,7 @@ switch ($Plugin) {
 		)
 	}
 	'Chaser' {
-		$version = '0.3.0'
+		$version = '0.3.1'
 		$zipName = "sHunter-v$version-win64.zip"
 		$payload = @(
 			'@dist\Release\Chaser.dll',

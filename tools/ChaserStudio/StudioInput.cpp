@@ -81,7 +81,16 @@ void StudioApp::UpdateHover( float x, float y )
 	int step = -1;
 	std::string sliceId;
 
-	if( m_generateButton.contains( x, y ) )
+	const bool emptyState = !m_hasArena || m_build.data.slices.empty();
+	if( emptyState && m_emptyDetect.contains( x, y ) )
+	{
+		hot = Hot::Detect;
+	}
+	else if( emptyState && m_emptyBrowse.contains( x, y ) )
+	{
+		hot = Hot::Browse;
+	}
+	else if( m_generateButton.contains( x, y ) )
 	{
 		hot = Hot::Generate;
 	}

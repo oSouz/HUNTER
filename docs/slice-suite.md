@@ -48,7 +48,7 @@ usar o mesmo `chaser.xml` em várias camadas e escolher, em cada instância, qua
 slice ela afeta. O filtro é aplicado tanto na opacidade compartilhada quanto nos
 plugins que usam texturas próprias (Bumper, Random, Mask e Lightning).
 
-Para uma sequência/chase, use o modo **Custom** do `sHunter.exe`: clique
+Para uma sequência/chase, use o modo **Meus slices** do `sHunter.exe`: clique
 nos slices do canvas na ordem desejada. Para deixar o efeito fixo em um slice,
 clique só nele (ou use o parâmetro `Slice` no Resolume).
 

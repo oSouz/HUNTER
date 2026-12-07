@@ -136,6 +136,10 @@ private:
 	int CurrentStepCount() const;
 	int CurrentStepIndex() const;
 
+	std::wstring SequenceLabel( const std::string& name ) const;
+	std::wstring ModeHelp() const;
+	std::wstring HelpText() const;
+
 	// --- drawing (StudioDraw.cpp) ---------------------------------------
 	void Draw();
 	void DrawBackground();
@@ -250,6 +254,9 @@ private:
 	RectF m_clearButton;
 	RectF m_flipRow;
 	RectF m_flipSwitch;
+	RectF m_modeHelp;
+	RectF m_emptyDetect;
+	RectF m_emptyBrowse;
 	RectF m_previewArea;
 	RectF m_track;
 	RectF m_logArea;

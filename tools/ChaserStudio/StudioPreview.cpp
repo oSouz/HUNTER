@@ -91,7 +91,7 @@ void StudioApp::DrawCanvas()
 			FillRound( rect, 5.0f, PCol::hover );
 		}
 
-		DrawTextIn( Widen( m_build.data.sequences[ static_cast< size_t >( i ) ].name ),
+		DrawTextIn( SequenceLabel( m_build.data.sequences[ static_cast< size_t >( i ) ].name ),
 					{ rect.l + 8.0f, rect.t, rect.r - 8.0f, rect.b }, m_fmtTiny.Get(),
 					selected ? PCol::orange2 : ( hovered ? PCol::text : PCol::muted ) );
 	}
@@ -113,27 +113,47 @@ void StudioApp::DrawCanvas()
 
 	if( !m_hasArena || m_build.data.slices.empty() )
 	{
-		const float centerY = m_canvas.t + m_canvas.h() * 0.48f;
-		DrawTextIn( L"Nenhum slice carregado",
-					{ m_canvas.l + 40.0f, centerY - 22.0f, m_canvas.r - 40.0f, centerY + 4.0f },
-					m_fmtBrand.Get(), PCol::dim );
-		DrawTextIn( L"Escolha um Advanced Output para começar",
-					{ m_canvas.l + 40.0f, centerY + 6.0f, m_canvas.r - 40.0f, centerY + 28.0f },
-					m_fmtBody.Get(), PCol::muted );
-		DrawTextIn( L"ou arraste um .xml para a janela",
-					{ m_canvas.l + 40.0f, centerY + 28.0f, m_canvas.r - 40.0f, centerY + 48.0f },
-					m_fmtTiny.Get(), PCol::muted );
+		const float centerX = ( m_canvas.l + m_canvas.r ) * 0.5f;
+		const float top = m_canvas.t + m_canvas.h() * 0.26f;
+
+		auto centered = [ & ]( const std::wstring& text, float y, IDWriteTextFormat* format,
+							   const D2D1_COLOR_F& color ) {
+			const float width = TextWidth( text, format );
+			DrawTextIn( text, { centerX - width * 0.5f, y, centerX + width * 0.5f, y + 34.0f },
+						format, color );
+		};
+
+		if( m_hasArena )
+		{
+			centered( L"Este arquivo não tem slices", top, m_fmtBrand.Get(), PCol::text );
+			centered( L"Escolha outro Advanced Output para continuar.", top + 34.0f,
+					  m_fmtBody.Get(), PCol::dim );
+		}
+		else
+		{
+			centered( L"Comece carregando o arquivo do Resolume", top, m_fmtBrand.Get(), PCol::text );
+			centered( L"O sHUNTER usa os slices reais do Advanced Output.", top + 34.0f,
+					  m_fmtBody.Get(), PCol::dim );
+		}
+
+		DrawButton( m_emptyDetect, L"Detectar automaticamente", true, m_hot == Hot::Detect, true );
+		DrawButton( m_emptyBrowse, L"Escolher arquivo .xml", false, m_hot == Hot::Browse, true );
+
+		const float guideY = m_emptyDetect.b + 20.0f;
+		centered( L"1  Carregue o XML      →      2  Escolha como percorrer      →      3  Gere o chaser.xml",
+				  guideY, m_fmtTiny.Get(), PCol::muted );
+		centered( L"ou arraste o arquivo .xml para esta janela", guideY + 20.0f,
+				  m_fmtTiny.Get(), PCol::muted );
 		return;
 	}
 
 	DrawSlicePreview( m_previewArea );
 
 	const bool customMode = !m_options.allModes && m_options.mode == "custom";
-	const wchar_t* hint = customMode
-		? L"Clique nos slices para montar a sequência Custom"
-		: L"Clique nos slices para criar um Custom  ·  use o transporte para navegar";
+	const std::wstring hint = HelpText();
+	const bool contextual = m_hot != Hot::None;
 	DrawTextIn( hint, { m_canvas.l + 28.0f, m_canvas.b - 18.0f, m_canvas.r - 28.0f, m_canvas.b - 2.0f },
-				m_fmtTiny.Get(), customMode ? PCol::orange2 : PCol::muted );
+				m_fmtTiny.Get(), contextual ? PCol::accent2 : ( customMode ? PCol::orange2 : PCol::muted ) );
 }
 
 RectF StudioApp::PreviewComposition() const
@@ -323,7 +343,7 @@ void StudioApp::DrawSlicePreview( const RectF& area )
 
 	if( stepCount == 0 )
 	{
-		const wchar_t* hint = customMode ? L"CLIQUE NOS SLICES" : L"SEM PASSOS";
+		const wchar_t* hint = customMode ? L"CLIQUE NOS SLICES" : L"NENHUM PASSO";
 		const float width = TextWidth( hint, m_fmtTiny.Get() ) + 26.0f;
 		const RectF pill = { composition.l + ( composition.w() - width ) * 0.5f,
 							 composition.t + composition.h() * 0.5f - 13.0f,
@@ -335,13 +355,13 @@ void StudioApp::DrawSlicePreview( const RectF& area )
 	}
 	else if( active && active->empty() )
 	{
-		const float width = TextWidth( L"BLACKOUT", m_fmtTiny.Get() ) + 26.0f;
+		const float width = TextWidth( L"TELA PRETA", m_fmtTiny.Get() ) + 26.0f;
 		const RectF pill = { composition.l + ( composition.w() - width ) * 0.5f,
 							 composition.t + composition.h() * 0.5f - 13.0f,
 							 composition.l + ( composition.w() - width ) * 0.5f + width,
 							 composition.t + composition.h() * 0.5f + 13.0f };
 		FillRound( pill, 13.0f, Alpha( PCol::red, 0.12f ) );
 		StrokeRound( pill, 13.0f, Alpha( PCol::red, 0.42f ) );
-		DrawTextIn( L"BLACKOUT", pill, m_fmtTiny.Get(), PCol::red );
+		DrawTextIn( L"TELA PRETA", pill, m_fmtTiny.Get(), PCol::red );
 	}
 }

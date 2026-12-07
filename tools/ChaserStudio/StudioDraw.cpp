@@ -157,7 +157,7 @@ void StudioApp::DrawTopBar()
 	DrawTextIn( L"HUNTER", { 22.0f + sWidth, 6.0f, 420.0f, 42.0f }, m_fmtBrand.Get(), Col::text );
 	const float brandRight = 22.0f + sWidth + TextWidth( L"HUNTER", m_fmtBrand.Get() );
 
-	DrawTextIn( L"by SOUZ", { brandRight + 10.0f, 20.0f, brandRight + 90.0f, 40.0f },
+	DrawTextIn( L"por SOUZ", { brandRight + 10.0f, 20.0f, brandRight + 96.0f, 40.0f },
 				m_fmtTiny.Get(), Col::muted );
 
 	auto infoChip = [ this ]( float x, const std::wstring& text, const D2D1_COLOR_F& color ) {
@@ -172,16 +172,16 @@ void StudioApp::DrawTopBar()
 	float chipX = brandRight + 92.0f;
 	if( m_hasArena )
 	{
-		chipX = infoChip( chipX, std::to_wstring( m_build.data.slices.size() ) + L" SLICES", Col::green );
+		chipX = infoChip( chipX, std::to_wstring( m_build.data.slices.size() ) + L" slices", Col::green );
 		chipX = infoChip( chipX, std::to_wstring( m_build.data.width ) + L" × " +
 								 std::to_wstring( m_build.data.height ), Col::dim );
 	}
 	else
 	{
-		chipX = infoChip( chipX, L"SEM XML", Col::muted );
+		chipX = infoChip( chipX, L"Nenhum arquivo", Col::muted );
 	}
 
-	const std::wstring fileName = m_input.empty() ? L"Nenhum Advanced Output" : m_input.filename().wstring();
+	const std::wstring fileName = m_input.empty() ? L"Nenhum arquivo carregado" : m_input.filename().wstring();
 	const float fileLeft = chipX + 12.0f;
 	const float fileRight = m_statusPill.l - 14.0f;
 	if( fileRight > fileLeft + 40.0f )
@@ -192,7 +192,7 @@ void StudioApp::DrawTopBar()
 
 	DrawStatusPill( m_statusPill, m_statusText, m_status );
 
-	const std::wstring version = L"v0.3.0";
+	const std::wstring version = L"v0.3.1";
 	FillRound( m_versionPill, 11.0f, Col::panel2 );
 	StrokeRound( m_versionPill, 11.0f, Col::border );
 	DrawTextIn( version, { m_versionPill.l + 12.0f, m_versionPill.t, m_versionPill.r - 10.0f, m_versionPill.b },
@@ -235,7 +235,7 @@ void StudioApp::DrawSidebar()
 	if( !enabled )
 		StrokeRound( m_generateButton, 8.0f, Col::border );
 
-	DrawTextIn( enabled ? L"Gerar chaser.xml" : L"Carregue um Advanced Output",
+	DrawTextIn( enabled ? L"Gerar chaser.xml" : L"Carregue o arquivo primeiro",
 				{ m_generateButton.l + 14.0f, m_generateButton.t,
 				  m_generateButton.r - 28.0f, m_generateButton.b },
 				m_fmtButtonSmall.Get(), enabled ? D2D1::ColorF( 0xFFFFFF ) : Col::muted );
@@ -279,7 +279,7 @@ void StudioApp::DrawSidebarNav()
 
 void StudioApp::DrawOriginPanel()
 {
-	DrawTextIn( L"ARQUIVO DE ORIGEM", { m_panelArea.l, m_panelArea.t, m_panelArea.r, m_panelArea.t + 16.0f },
+	DrawTextIn( L"1 · ARQUIVO DO RESOLUME", { m_panelArea.l, m_panelArea.t, m_panelArea.r, m_panelArea.t + 16.0f },
 				m_fmtCard.Get(), Col::muted );
 
 	FillRound( m_pathBox, 8.0f, Col::inset );
@@ -287,14 +287,14 @@ void StudioApp::DrawOriginPanel()
 
 	const float dotY = m_pathBox.t + 22.0f;
 	FillRound( { m_pathBox.l + 12.0f, dotY, m_pathBox.l + 18.0f, dotY + 6.0f }, 3.0f,
-			   m_hasArena ? Col::green : Col::muted );
+			   m_hasArena ? Col::green : ( m_input.empty() ? Col::muted : Col::red ) );
 
 	if( m_input.empty() )
 	{
-		DrawTextIn( L"Nenhum arquivo", { m_pathBox.l + 26.0f, m_pathBox.t + 5.0f,
+		DrawTextIn( L"Nenhum arquivo ainda", { m_pathBox.l + 26.0f, m_pathBox.t + 5.0f,
 										 m_pathBox.r - 10.0f, m_pathBox.t + 27.0f },
 					m_fmtBody.Get(), Col::dim );
-		DrawTextIn( L"Arraste um .xml ou use Detectar",
+		DrawTextIn( L"Arraste o .xml aqui ou use os botões",
 					{ m_pathBox.l + 26.0f, m_pathBox.t + 27.0f, m_pathBox.r - 10.0f, m_pathBox.t + 47.0f },
 					m_fmtTiny.Get(), Col::muted );
 	}
@@ -308,17 +308,17 @@ void StudioApp::DrawOriginPanel()
 					m_fmtTiny.Get(), Col::muted );
 	}
 
-	DrawIconButton( m_detectButton, L"Detectar", m_hot == Hot::Detect, true );
-	DrawIconButton( m_browseButton, L"Escolher", m_hot == Hot::Browse );
+	DrawIconButton( m_detectButton, L"Detectar automaticamente", m_hot == Hot::Detect, true );
+	DrawIconButton( m_browseButton, L"Escolher arquivo .xml", m_hot == Hot::Browse );
 
-	DrawTextIn( L"Arraste um .xml para a janela  ·  Ctrl+O",
-				{ m_panelArea.l, m_detectButton.b + 8.0f, m_panelArea.r, m_detectButton.b + 26.0f },
+	DrawTextIn( L"Atalho: Ctrl+O ou arraste um .xml",
+				{ m_panelArea.l, m_browseButton.b + 8.0f, m_panelArea.r, m_browseButton.b + 26.0f },
 				m_fmtTiny.Get(), Col::muted );
 }
 
 void StudioApp::DrawSequencesPanel()
 {
-	DrawTextIn( L"SEQUÊNCIA", { m_panelArea.l, m_panelArea.t, m_panelArea.r, m_panelArea.t + 16.0f },
+	DrawTextIn( L"2 · COMO PERCORRER", { m_panelArea.l, m_panelArea.t, m_panelArea.r, m_panelArea.t + 16.0f },
 				m_fmtCard.Get(), Col::muted );
 
 	for( size_t i = 0; i < m_chips.size(); ++i )
@@ -333,8 +333,7 @@ void StudioApp::DrawSequencesPanel()
 		DrawChip( chip, selected, m_hot == Hot::Chip && m_hotChip == static_cast< int >( i ) );
 	}
 
-	DrawTextIn( L"GRADE", { m_panelArea.l, m_gridBox.t - 16.0f, m_panelArea.r, m_gridBox.t - 2.0f },
-				m_fmtCard.Get(), Col::muted );
+	DrawTextIn( ModeHelp(), m_modeHelp, m_fmtTiny.Get(), Col::dim );
 
 	D2D1_COLOR_F gridBorder = ( m_hot == Hot::Grid ) ? Col::borderHi : Col::border;
 	if( !m_gridValid )
@@ -347,8 +346,9 @@ void StudioApp::DrawSequencesPanel()
 
 	if( m_gridText.empty() )
 	{
-		DrawTextIn( L"auto", { m_gridBox.l + 12.0f, m_gridBox.t, m_gridBox.r - 10.0f, m_gridBox.b },
-					m_fmtBody.Get(), Col::muted );
+		DrawTextIn( L"grade opcional (ex.: 4 ou 3x2)",
+					{ m_gridBox.l + 12.0f, m_gridBox.t, m_gridBox.r - 10.0f, m_gridBox.b },
+					m_fmtTiny.Get(), Col::muted );
 	}
 	else
 	{
@@ -358,28 +358,21 @@ void StudioApp::DrawSequencesPanel()
 
 	const bool custom = !m_options.allModes && m_options.mode == "custom";
 	const std::wstring clearLabel = custom && !m_options.customSteps.empty()
-		? L"Limpar " + std::to_wstring( m_options.customSteps.size() )
+		? L"Limpar (" + std::to_wstring( m_options.customSteps.size() ) + L")"
 		: L"Limpar";
-	DrawIconButton( m_manualButton, L"Manual (.txt)", m_hot == Hot::Manual, m_options.mode == "manual" );
+	DrawIconButton( m_manualButton, L"Lista manual", m_hot == Hot::Manual, m_options.mode == "manual" );
 	DrawIconButton( m_clearButton, clearLabel, m_hot == Hot::Clear, custom );
 
-	DrawTextIn( L"Inverter Y", { m_flipRow.l, m_flipRow.t, m_flipSwitch.l - 10.0f, m_flipRow.t + 17.0f },
+	DrawTextIn( L"Inverter vertical", { m_flipRow.l, m_flipRow.t, m_flipSwitch.l - 10.0f, m_flipRow.t + 16.0f },
 				m_fmtBody.Get(), Col::text );
-	DrawTextIn( L"origem embaixo", { m_flipRow.l, m_flipRow.t + 16.0f, m_flipSwitch.l - 10.0f, m_flipRow.b },
+	DrawTextIn( L"origem embaixo", { m_flipRow.l, m_flipRow.t + 15.0f, m_flipSwitch.l - 10.0f, m_flipRow.b },
 				m_fmtTiny.Get(), Col::muted );
 	DrawToggle( m_flipSwitch, m_options.flipY, m_hot == Hot::Flip );
-
-	if( custom && m_flipRow.b + 16.0f < m_panelArea.b )
-	{
-		DrawTextIn( L"Clique nos slices da prévia", { m_panelArea.l, m_flipRow.b + 6.0f,
-													 m_panelArea.r, m_flipRow.b + 24.0f },
-					m_fmtTiny.Get(), Col::orange2 );
-	}
 }
 
 void StudioApp::DrawOutputPanel()
 {
-	DrawTextIn( L"ARQUIVO GERADO", { m_panelArea.l, m_panelArea.t, m_panelArea.r, m_panelArea.t + 16.0f },
+	DrawTextIn( L"3 · ONDE SALVAR", { m_panelArea.l, m_panelArea.t, m_panelArea.r, m_panelArea.t + 16.0f },
 				m_fmtCard.Get(), Col::muted );
 
 	FillRound( m_outputPathBox, 8.0f, Col::inset );
@@ -391,7 +384,7 @@ void StudioApp::DrawOutputPanel()
 
 	if( m_output.empty() )
 	{
-		DrawTextIn( L"(padrão)", { m_outputPathBox.l + 26.0f, m_outputPathBox.t + 5.0f,
+		DrawTextIn( L"(local padrão)", { m_outputPathBox.l + 26.0f, m_outputPathBox.t + 5.0f,
 								   m_outputPathBox.r - 10.0f, m_outputPathBox.t + 27.0f },
 					m_fmtBody.Get(), Col::muted );
 		DrawTextIn( L"Documents\\SliceChaser\\chaser.xml",
@@ -411,20 +404,20 @@ void StudioApp::DrawOutputPanel()
 					m_fmtTiny.Get(), Col::muted );
 	}
 
-	DrawIconButton( m_changeOutputButton, L"Alterar", m_hot == Hot::ChangeOutput );
+	DrawIconButton( m_changeOutputButton, L"Alterar local", m_hot == Hot::ChangeOutput );
 	DrawIconButton( m_openFolderButton, L"Abrir pasta", m_hot == Hot::OpenFolder );
 
-	DrawTextIn( L"O plugin relê o XML quando ele muda.",
-				{ m_panelArea.l, m_changeOutputButton.b + 10.0f, m_panelArea.r, m_changeOutputButton.b + 28.0f },
+	DrawTextIn( L"O plugin relê o arquivo quando ele muda.",
+				{ m_panelArea.l, m_openFolderButton.b + 10.0f, m_panelArea.r, m_openFolderButton.b + 28.0f },
 				m_fmtTiny.Get(), Col::muted );
-	DrawTextIn( L"Use Reload no Resolume para forçar.",
-				{ m_panelArea.l, m_changeOutputButton.b + 26.0f, m_panelArea.r, m_changeOutputButton.b + 44.0f },
+	DrawTextIn( L"No Resolume, use Reload para forçar.",
+				{ m_panelArea.l, m_openFolderButton.b + 26.0f, m_panelArea.r, m_openFolderButton.b + 44.0f },
 				m_fmtTiny.Get(), Col::muted );
 }
 
 void StudioApp::DrawLogPanel()
 {
-	DrawTextIn( L"RESULTADO", { m_panelArea.l, m_panelArea.t, m_panelArea.r, m_panelArea.t + 16.0f },
+	DrawTextIn( L"MENSAGENS", { m_panelArea.l, m_panelArea.t, m_panelArea.r, m_panelArea.t + 16.0f },
 				m_fmtCard.Get(), Col::muted );
 
 	DrawStatusPill( { m_panelArea.l, m_panelArea.t + 18.0f, m_panelArea.r, m_panelArea.t + 44.0f },
@@ -510,7 +503,7 @@ void StudioApp::DrawSouzMark( const RectF& area )
 	// Orange terminal mark, reading as part of the wordmark instead of a bar.
 	FillRound( { x + 1.0f, area.t + 25.0f, x + 8.0f, area.t + 32.0f }, 1.5f, Col::orange );
 
-	DrawTextIn( L"sHUNTER  ·  v0.3.0", { area.l + 20.0f, area.t + 38.0f, area.r - 16.0f, area.t + 56.0f },
+	DrawTextIn( L"sHUNTER  ·  v0.3.1", { area.l + 20.0f, area.t + 38.0f, area.r - 16.0f, area.t + 56.0f },
 				m_fmtTiny.Get(), Col::muted );
 }
 
@@ -610,7 +603,7 @@ void StudioApp::DrawTransport()
 
 	// Current sequence name.
 	const chaser::Sequence* sequence = CurrentSequence();
-	const std::wstring seqName = sequence ? Widen( sequence->name ) : L"Sem sequência";
+	const std::wstring seqName = sequence ? SequenceLabel( sequence->name ) : L"Nenhuma sequência";
 	FillRound( m_seqNamePill, 6.0f, Alpha( Col::accent, 0.12f ) );
 	StrokeRound( m_seqNamePill, 6.0f, Alpha( Col::accent, 0.35f ) );
 	DrawTextIn( seqName, { m_seqNamePill.l + 10.0f, m_seqNamePill.t, m_seqNamePill.r - 8.0f, m_seqNamePill.b },
@@ -618,10 +611,12 @@ void StudioApp::DrawTransport()
 
 	// Step readout.
 	const int index = CurrentStepIndex();
+	std::wstring position = FormatFloat( m_step, 2 );
+	std::replace( position.begin(), position.end(), L'.', L',' );
 	const std::wstring readout = count > 0
-		? L"PASSO " + std::to_wstring( index + 1 ) + L" / " + std::to_wstring( count ) +
-		  L"   ·   STEP " + FormatFloat( m_step, 2 )
-		: L"SEM PASSOS";
+		? L"PASSO " + std::to_wstring( index + 1 ) + L" DE " + std::to_wstring( count ) +
+		  L"   ·   POSIÇÃO " + position
+		: L"NENHUM PASSO";
 	const float readoutWidth = TextWidth( readout, m_fmtTiny.Get() );
 	DrawTextIn( readout, { m_width - 24.0f - readoutWidth, m_transport.t + 18.0f,
 						   m_width - 24.0f, m_transport.t + 34.0f },
@@ -664,7 +659,7 @@ void StudioApp::DrawStepButtons()
 	const int count = static_cast< int >( m_stepButtons.size() );
 	if( count == 0 )
 	{
-		DrawTextIn( L"Nenhum passo — escolha uma sequência",
+		DrawTextIn( L"Escolha uma sequência no menu à esquerda.",
 					{ m_track.l, m_transport.t + 78.0f, m_track.r, m_transport.t + 108.0f },
 					m_fmtTiny.Get(), Col::muted );
 		return;
@@ -691,8 +686,10 @@ void StudioApp::DrawStepButtons()
 		if( rect.w() < 11.0f )
 			continue;
 
-		std::wstring label = std::to_wstring( i + 1 );
-		if( rect.w() >= 100.0f )
+		std::wstring label = rect.w() >= 80.0f
+			? L"PASSO " + std::to_wstring( i + 1 )
+			: std::to_wstring( i + 1 );
+		if( rect.w() >= 170.0f )
 		{
 			const chaser::Sequence* sequence = CurrentSequence();
 			if( sequence && i < static_cast< int >( sequence->steps.size() ) )
@@ -724,7 +721,7 @@ void StudioApp::DrawStepButtons()
 					++shown;
 				}
 				if( !names.empty() )
-					label += L"   " + names;
+					label += L"  ·  " + names;
 			}
 		}
 

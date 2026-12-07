@@ -18,10 +18,10 @@ Execute depois de instalar `Chaser.dll` e gerar o `chaser.xml`.
 - [ ] Arrastar um `.xml` para a janela carrega os slices.
 - [ ] O menu lateral alterna entre Origem, Sequências, Saída e Log.
 - [ ] Os chips de sequência alternam o canvas; **Todas** mostra as 6 abas.
-- [ ] O chip **Custom** monta a ordem clicando nos slices do canvas (cada clique
+- [ ] O chip **Meus slices** monta a ordem clicando nos slices do canvas (cada clique
       vira um passo, com o número da ordem no slice).
 - [ ] Clicar de novo no mesmo slice remove o passo; **Limpar** apaga a seleção.
-- [ ] A sequência Custom sobrevive a fechar e reabrir o sHUNTER.
+- [ ] A sequência Meus slices sobrevive a fechar e reabrir o sHUNTER.
 - [ ] O canvas desenha os polígonos reais e destaca o passo certo em laranja.
 - [ ] O transporte toca/pausa (`Espaço`), avança/volta (`←`/`→`) e troca de
       sequência.
